@@ -1,0 +1,197 @@
+import { router } from "expo-router";
+import { act, fireEvent, screen } from "expo-router/testing-library";
+
+import { useCart } from "@/store/cart";
+import { useCheckout } from "@/store/checkout";
+import { useSaved } from "@/store/saved";
+import { useSettings } from "@/store/settings";
+import { useToast } from "@/store/toast";
+import { palette } from "@/theme/tokens";
+import { navigate, renderApp, resetApp, routeTree, settle, signInLocally, visibleScreen } from "@/test/router";
+
+const PUBLIC_ROUTES = [
+  ["/", "B1"],
+  ["/browse", "B2"],
+  ["/browse?dept=home", "B2"],
+  ["/browse/deals", "C2-deals"],
+  ["/browse/electronics", "C2"],
+  ["/browse/electronics/audio/headphones", "C2"],
+  ["/saved", "B3"],
+  ["/cart", "B4"],
+  ["/account", "B5"],
+  ["/products/1?section=reviews", "C3"],
+  ["/search?q=head", "C1"],
+  ["/track?id=0994&email=priya%40example.com", "A6"],
+  ["/login?next=%2Fsaved", "A1"],
+  ["/register?next=%2Faccount", "A4"],
+  ["/forgot-password?email=priya%40example.com", "A5"],
+  ["/no-such-page", "not-found"],
+] as const;
+
+const ACCOUNT_ROUTES = [
+  ["/account", "E1"],
+  ["/account/orders", "E2"],
+  ["/account/orders/0994", "E3"],
+  ["/account/returns", "returns"],
+  ["/account/returns/new?order=1001", "start-return"],
+  ["/account/addresses", "addresses"],
+  ["/account/profile", "profile"],
+  ["/checkout/shipping", "D1"],
+  ["/order/1002", "D4"],
+] as const;
+
+const ADDRESS = { name: "Priya Nair", line1: "41 Residency Rd", city: "Bengaluru", postcode: "560025", phone: "+91 1" };
+
+const CHECKOUT_LINKS = [
+  ["/checkout/review", {}, "D1"],
+  ["/checkout/review", { address: ADDRESS }, "D2"],
+  ["/checkout/payment", { address: ADDRESS, payment: { method: "upi" } }, "D3"],
+] as const;
+
+describe("app shell", () => {
+  beforeEach(resetApp);
+
+  it("opens on Home with no sign-in prompt", async () => {
+    const app = await renderApp();
+
+    expect(screen).toHavePathname("/");
+    expect(visibleScreen("B1")).toBeOnTheScreen();
+    expect(screen.queryByTestId("screen-A1")).toBeNull();
+    expect(routeTree(app)).toBe("(tabs){index}");
+  });
+
+  it.each(PUBLIC_ROUTES)("opens %s while signed out", async (initialUrl, code) => {
+    await renderApp({ initialUrl });
+
+    expect(visibleScreen(code)).toBeOnTheScreen();
+  });
+
+  it.each(ACCOUNT_ROUTES)("opens %s while signed in", async (initialUrl, code) => {
+    signInLocally();
+    await renderApp({ initialUrl });
+
+    expect(visibleScreen(code)).toBeOnTheScreen();
+  });
+
+  it.each(CHECKOUT_LINKS)("resumes a link to %s at the first incomplete step (%j)", async (initialUrl, draft, code) => {
+    signInLocally();
+    useCheckout.setState({ draft });
+    await renderApp({ initialUrl });
+
+    expect(visibleScreen(code)).toBeOnTheScreen();
+  });
+
+  it("follows the Appearance setting", async () => {
+    useSettings.setState({ appearance: "dark" });
+    await renderApp();
+
+    expect(visibleScreen("B1")).toHaveStyle({ backgroundColor: palette.dark.card });
+
+    await act(() => useSettings.getState().setAppearance("light"));
+
+    expect(visibleScreen("B1")).toHaveStyle({ backgroundColor: palette.light.card });
+  });
+
+  it("keeps the tab bar off the root stack screens", async () => {
+    await renderApp();
+    expect(screen.getByRole("tab", { name: "Home" })).toBeOnTheScreen();
+
+    await navigate("/products/1");
+
+    expect(visibleScreen("C3")).toBeOnTheScreen();
+    expect(screen.queryByRole("tab", { name: "Home" })).toBeNull();
+  });
+});
+
+describe("tabs", () => {
+  beforeEach(resetApp);
+
+  it("pops a tab's stack back to its root when the active tab is pressed again", async () => {
+    signInLocally();
+    await renderApp({ initialUrl: "/account" });
+    await navigate("/account/orders");
+    await navigate("/account/orders/0994");
+    expect(screen).toHavePathname("/account/orders/0994");
+
+    await fireEvent.press(screen.getByRole("tab", { name: "Account" }));
+    await settle();
+
+    expect(screen).toHavePathname("/account");
+    expect(visibleScreen("E1")).toBeOnTheScreen();
+  });
+
+  it("switches tabs from the tab bar", async () => {
+    await renderApp();
+
+    await fireEvent.press(screen.getByRole("tab", { name: "Browse" }));
+    await settle();
+
+    expect(screen).toHavePathname("/browse");
+    expect(screen.getByRole("tab", { name: "Browse" })).toBeSelected();
+  });
+
+  it("leaves back to the system at every tab root", async () => {
+    await renderApp();
+    await fireEvent.press(screen.getByRole("tab", { name: "Saved" }));
+    await settle();
+
+    expect(screen).toHavePathname("/saved");
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it("counts saved items and cart units on the tab badges", async () => {
+    await renderApp();
+
+    await act(() => {
+      useCart.getState().add("1", "Matte black", 2);
+      useCart.getState().add("15");
+      useSaved.getState().toggle("3");
+    });
+
+    expect(screen.getByRole("tab", { name: "Cart, 3 items" })).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: "Saved, 1 item" })).toBeOnTheScreen();
+  });
+});
+
+describe("toasts", () => {
+  beforeEach(resetApp);
+
+  it("sits above the tab bar and opens its link", async () => {
+    await renderApp({ initialUrl: "/saved" });
+
+    await act(() =>
+      useToast
+        .getState()
+        .show({ text: "Studio Over-Ear Monitor added to cart", actionLabel: "View cart", href: "/cart" })
+    );
+
+    expect(screen.getByTestId("toast")).toHaveStyle({ bottom: 49 + 12 });
+    expect(screen.getByText("Studio Over-Ear Monitor added to cart")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "View cart" }));
+    await settle();
+
+    expect(screen).toHavePathname("/cart");
+    expect(useToast.getState().current).toBeUndefined();
+  });
+
+  it("rises above a screen's bottom bar and returns to the tab from a pushed screen", async () => {
+    const app = await renderApp();
+    await navigate("/products/1");
+
+    await act(() => {
+      useToast.getState().setOffset(72);
+      useToast
+        .getState()
+        .show({ text: "Studio Over-Ear Monitor added to cart", actionLabel: "View cart", href: "/cart" });
+    });
+
+    expect(screen.getByTestId("toast")).toHaveStyle({ bottom: 72 + 12 });
+
+    await fireEvent.press(screen.getByRole("button", { name: "View cart" }));
+    await settle();
+
+    expect(screen).toHavePathname("/cart");
+    expect(routeTree(app)).toBe("(tabs){index,cart}");
+  });
+});

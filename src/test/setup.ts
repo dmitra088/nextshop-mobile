@@ -6,6 +6,15 @@ jest.mock("react-native-safe-area-context", () => require("react-native-safe-are
 
 jest.mock("react-native-keyboard-controller", () => require("react-native-keyboard-controller/jest"));
 
+jest.mock("standard-navigation", () => ({
+  createStandardNavigator: (NavigatorContent: unknown) => ({ type: "standard", version: 1, NavigatorContent }),
+}));
+
+jest.mock("expo-network", () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+  addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+
 jest.mock("expo-secure-store", () => {
   const store = new Map<string, string>();
   return {
