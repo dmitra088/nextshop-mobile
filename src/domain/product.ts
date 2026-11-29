@@ -17,3 +17,20 @@ export const itemNumber = (id: string) => `NS-${id.padStart(5, "0")}`;
 export const defaultColour = (product: Pick<Product, "colours">) => product.colours[0]?.name;
 
 export const hasColourChoice = (product: Pick<Product, "colours">) => product.colours.length > 1;
+
+export const LOW_STOCK_MAX = 5;
+
+export type Availability =
+  { kind: "available" } | { kind: "low_stock"; left: number } | { kind: "sold_out" } | { kind: "archived" };
+
+export function availability(product: Pick<Product, "status" | "stock">): Availability {
+  if (product.status !== "active") return { kind: "archived" };
+  if (product.stock <= 0) return { kind: "sold_out" };
+  if (product.stock <= LOW_STOCK_MAX) return { kind: "low_stock", left: product.stock };
+  return { kind: "available" };
+}
+
+export const isBuyable = (product: Pick<Product, "status" | "stock">) => {
+  const { kind } = availability(product);
+  return kind === "available" || kind === "low_stock";
+};

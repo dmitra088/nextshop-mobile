@@ -15,5 +15,28 @@ export function safeNext(raw: unknown, fallback: NextRoute = "/account"): NextRo
   return raw as NextRoute;
 }
 
-export const isCheckoutNext = (next: NextRoute) =>
+export const isCheckoutNext = (next: string) =>
   next === "/checkout" || next.startsWith("/checkout/") || next.startsWith("/checkout?");
+
+export const pathnameOf = (route: string) => route.split(/[?#]/, 1)[0] ?? route;
+
+const TAB_ROOTS = ["/browse", "/saved", "/cart", "/account"] as const;
+
+export function isTabPath(route: string) {
+  const pathname = pathnameOf(route);
+  return pathname === "/" || TAB_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+}
+
+const PROTECTED_ROUTES = [
+  "/checkout",
+  "/order",
+  "/account/orders",
+  "/account/returns",
+  "/account/addresses",
+  "/account/profile",
+] as const;
+
+export function isProtectedPath(path: string) {
+  const pathname = pathnameOf(path);
+  return PROTECTED_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+}

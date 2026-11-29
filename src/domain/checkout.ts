@@ -1,3 +1,7 @@
+import { z } from "zod";
+
+import { addDays, isoDate } from "@/lib/format";
+
 import type { Address, CheckoutDraft, Payment, PaymentMethod } from "./types";
 
 export const CHECKOUT_STEPS = ["/checkout/shipping", "/checkout/payment", "/checkout/review"] as const;
@@ -52,3 +56,58 @@ export function isCardComplete(card: CardInput) {
 }
 
 export const cardLast4 = (number: string) => digits(number).slice(-4);
+
+export const deliveryDateFor = (placedAt: string) => isoDate(addDays(new Date(placedAt), DELIVERY_DAYS));
+
+export const PAYMENT_METHODS = ["card", "upi", "netbanking"] as const satisfies readonly PaymentMethod[];
+
+const requiredText = z.string().trim().min(1).max(200);
+
+export const addressSchema = z.object({
+  name: requiredText,
+  line1: requiredText,
+  city: requiredText,
+  postcode: requiredText,
+  phone: requiredText,
+});
+
+export function parseAddress(value: unknown): Address | undefined {
+  const parsed = addressSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+const paymentSchema = z.object({
+  method: z.enum(PAYMENT_METHODS),
+  last4: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional()
+    .catch(undefined),
+});
+
+export function parsePayment(value: unknown): Payment | undefined {
+  const parsed = paymentSchema.safeParse(value);
+  if (!parsed.success) return undefined;
+  const { method, last4 } = parsed.data;
+  return method === "card" && last4 ? { method, last4 } : { method };
+}
+
+const draftSchema = z.object({ address: z.unknown(), payment: z.unknown() });
+
+export function parseCheckoutDraft(value: unknown): CheckoutDraft {
+  const parsed = draftSchema.safeParse(value);
+  if (!parsed.success) return {};
+  const address = parseAddress(parsed.data.address);
+  const payment = parsePayment(parsed.data.payment);
+  return { ...(address ? { address } : {}), ...(payment ? { payment } : {}) };
+}
+
+export const addressKey = (address: Address) =>
+  ADDRESS_FIELDS.map((field) => address[field].trim())
+    .join("|")
+    .toLowerCase();
+
+export const uniqueAddresses = (addresses: readonly Address[]) =>
+  addresses.filter(
+    (address, index) => addresses.findIndex((other) => addressKey(other) === addressKey(address)) === index
+  );

@@ -1,5 +1,9 @@
+import { z } from "zod";
+
+import { normalizeEmail } from "@/lib/email";
 import { fmtShort, fmtWeekday } from "@/lib/format";
 
+import { addressSchema } from "./checkout";
 import type { Order, OrderItem, OrderStatus } from "./types";
 
 export const ORDER_PROGRESS: Record<OrderStatus, 1 | 2 | 3> = { processing: 1, "in-transit": 2, delivered: 3 };
@@ -25,7 +29,7 @@ export const nextOrderId = (orders: readonly Pick<Order, "id">[]) =>
 
 export const normalizeOrderId = (raw: string) => raw.trim().replace(/^#/, "");
 
-export const sameEmail = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameEmail = (a: string, b: string) => normalizeEmail(a) === normalizeEmail(b);
 
 export const RETURN_WINDOW_DAYS = 30;
 
@@ -67,3 +71,92 @@ export type ReturnRequest = {
   refund: RefundMethod;
   requestedAt: string;
 };
+
+export const RETURN_REASON_ERROR = "Choose a reason so we can route the return.";
+
+export const REFUND_METHODS = REFUND_OPTIONS.map((option) => option.value);
+
+export const isReturnReason = (value: unknown): value is ReturnReason =>
+  RETURN_REASONS.some((reason) => reason === value);
+
+export const isRefundMethod = (value: unknown): value is RefundMethod =>
+  REFUND_OPTIONS.some((option) => option.value === value);
+
+export const hasReturnRequest = (
+  requests: readonly Pick<ReturnRequest, "orderId" | "productId">[],
+  orderId: string,
+  productId: string
+) => requests.some((request) => request.orderId === orderId && request.productId === productId);
+
+export const eligibleReturnItems = (orders: readonly Order[], requests: readonly ReturnRequest[]) =>
+  returnableItems(orders).filter(({ order, item }) => !hasReturnRequest(requests, order.id, item.productId));
+
+export const eligibleReturnCount = (orders: readonly Order[], requests: readonly ReturnRequest[]) =>
+  eligibleReturnItems(orders, requests).reduce((sum, { item }) => sum + item.qty, 0);
+
+export const ORDER_STATUSES = ["processing", "in-transit", "delivered"] as const satisfies readonly OrderStatus[];
+
+export const ORDER_ID = /^\d{1,12}$/;
+
+const dateText = z
+  .string()
+  .max(40)
+  .refine((value) => !Number.isNaN(Date.parse(value)));
+
+const orderItemSchema = z.object({
+  productId: z.string().min(1).max(64),
+  name: z.string().min(1).max(300),
+  colour: z.string().min(1).max(64).optional().catch(undefined),
+  qty: z.number().int().min(1),
+  price: z.number().min(0),
+});
+
+const orderSchema = z.object({
+  id: z.string().regex(ORDER_ID),
+  email: z.string().trim().min(1).max(320),
+  placedAt: dateText,
+  status: z.enum(ORDER_STATUSES),
+  deliveryDate: dateText,
+  items: z.array(orderItemSchema).min(1),
+  subtotal: z.number(),
+  tax: z.number(),
+  total: z.number(),
+  payment: z.string().min(1).max(100),
+  shipTo: addressSchema,
+});
+
+export function parseOrder(value: unknown): Order | undefined {
+  const parsed = orderSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+export function parseOrders(value: unknown): Order[] {
+  if (!Array.isArray(value)) return [];
+  return value.reduce<Order[]>((orders, raw) => {
+    const order = parseOrder(raw);
+    return order && !orders.some((other) => other.id === order.id) ? [...orders, order] : orders;
+  }, []);
+}
+
+const returnRequestSchema = z.object({
+  id: z.string().min(1).max(64),
+  orderId: z.string().regex(ORDER_ID),
+  productId: z.string().min(1).max(64),
+  reason: z.enum(RETURN_REASONS),
+  refund: z.enum(REFUND_METHODS),
+  requestedAt: dateText,
+});
+
+export const newestRequestFirst = (a: ReturnRequest, b: ReturnRequest) =>
+  Date.parse(b.requestedAt) - Date.parse(a.requestedAt);
+
+export function parseReturnRequests(value: unknown): ReturnRequest[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .reduce<ReturnRequest[]>((requests, raw) => {
+      const parsed = returnRequestSchema.safeParse(raw);
+      if (!parsed.success || hasReturnRequest(requests, parsed.data.orderId, parsed.data.productId)) return requests;
+      return [...requests, parsed.data];
+    }, [])
+    .sort(newestRequestFirst);
+}
