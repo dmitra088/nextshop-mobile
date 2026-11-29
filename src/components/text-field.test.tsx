@@ -1,0 +1,49 @@
+import { fireEvent, screen } from "@testing-library/react-native";
+
+import { renderWithTheme } from "@/test/render";
+
+import { TextField } from "./text-field";
+
+describe("TextField", () => {
+  it("labels the input and forwards text changes", async () => {
+    const onChangeText = jest.fn();
+    await renderWithTheme(<TextField label="Email" placeholder="you@example.com" onChangeText={onChangeText} />);
+
+    const input = screen.getByLabelText("Email");
+    await fireEvent.changeText(input, "priya@example.com");
+
+    expect(onChangeText).toHaveBeenCalledWith("priya@example.com");
+    expect(screen.getByPlaceholderText("you@example.com")).toBeOnTheScreen();
+  });
+
+  it("toggles a secure field between hidden and shown", async () => {
+    await renderWithTheme(<TextField label="Password" secure />);
+
+    expect(screen.getByLabelText("Password")).toHaveProp("secureTextEntry", true);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Show password" }));
+
+    expect(screen.getByLabelText("Password")).toHaveProp("secureTextEntry", false);
+    expect(screen.getByRole("button", { name: "Hide password" })).toBeOnTheScreen();
+    expect(screen.getByText("Hide")).toBeOnTheScreen();
+  });
+
+  it("shows the error message and reads it as the hint", async () => {
+    await renderWithTheme(<TextField label="Email" error="Enter an email like name@example.com." />);
+
+    expect(screen.getByText("Enter an email like name@example.com.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Email")).toHaveProp("accessibilityHint", "Enter an email like name@example.com.");
+  });
+
+  it("shows the hint when there is no error", async () => {
+    await renderWithTheme(<TextField label="Password" hint="At least 8 characters." secure />);
+
+    expect(screen.getByText("At least 8 characters.")).toBeOnTheScreen();
+  });
+
+  it("is not editable while read-only", async () => {
+    await renderWithTheme(<TextField label="Email" readOnly />);
+
+    expect(screen.getByLabelText("Email")).toHaveProp("editable", false);
+  });
+});

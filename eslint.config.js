@@ -29,6 +29,24 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ["**/*.ts", "**/*.tsx"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "lucide-react-native",
+              message:
+                'Import each icon from "lucide-react-native/icons/<name>" so the bundle only carries the icons used.',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/test/**", "**/*.test.ts", "**/*.test.tsx", "*.config.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
