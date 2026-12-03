@@ -7,7 +7,7 @@ import { BottomSheet } from "./bottom-sheet";
 import { Icon } from "./icon";
 import { Text } from "./text";
 
-export type SheetOption<T extends string> = { value: T; label: string };
+type SheetOption<T extends string> = { value: T; label: string };
 
 type OptionSheetProps<T extends string> = {
   visible: boolean;

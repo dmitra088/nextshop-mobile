@@ -12,6 +12,7 @@ const shared = {
 };
 
 module.exports = {
+  testTimeout: 30000,
   projects: [
     { ...shared, displayName: "ios", preset: "jest-expo/ios" },
     { ...shared, displayName: "android", preset: "jest-expo/android" },

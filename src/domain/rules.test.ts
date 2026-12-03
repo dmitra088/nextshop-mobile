@@ -9,7 +9,10 @@ import {
   stepNumber,
 } from "@/domain/checkout";
 import {
+  firstItemMeta,
   itemCount,
+  itemMeta,
+  itemMetaEach,
   newestFirst,
   nextOrderId,
   normalizeOrderId,
@@ -208,6 +211,20 @@ describe("order rules", () => {
     expect([inTransit, delivered].sort(newestFirst).map((entry) => entry.id)).toEqual(["1001", "0994"]);
     expect(nextOrderId([delivered, inTransit])).toBe("1002");
     expect(nextOrderId([])).toBe("1");
+  });
+
+  it("describes order items like the design", () => {
+    const [headphones, usbCable] = order({}).items;
+    const earphone = { productId: "3", name: "Sport Clip Earphone", colour: "Slate", qty: 1, price: 64 };
+
+    expect(headphones && itemMeta(headphones)).toBe("Matte black · Qty 1");
+    expect(usbCable && itemMeta({ ...usbCable, qty: 3 })).toBe("Qty 3");
+    expect(headphones && itemMetaEach(headphones)).toBe("Matte black · Qty 1 · $248.00 each");
+    expect(firstItemMeta(order({}))).toBe("Matte black · Qty 1 · $248.00 · +1 more item");
+    expect(firstItemMeta(order({ items: [earphone] }))).toBe("Slate · Qty 1 · $64.00");
+    expect(firstItemMeta(order({ items: [earphone, earphone, earphone] }))).toBe(
+      "Slate · Qty 1 · $64.00 · +2 more items"
+    );
   });
 
   it("matches tracking input loosely", () => {

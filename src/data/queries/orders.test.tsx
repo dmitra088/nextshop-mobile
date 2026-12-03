@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { api } from "@/data/api";
+import { AppError, ERROR_MESSAGES } from "@/data/errors";
 import { DEMO_ADDRESS } from "@/data/mock/orders";
 import { queryKeys } from "@/data/queries/keys";
 import { useOrder, useOrders, usePlaceOrder, useTrackOrder } from "@/data/queries/orders";
@@ -65,6 +66,28 @@ describe("useOrder", () => {
     const { result } = await render(() => useOrder("4242"));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toBeNull();
+  });
+
+  it.each(["", "  ", "#"])("settles as not found for the blank id %j instead of loading forever", async (id) => {
+    await signIn();
+    const getOrder = jest.spyOn(api, "getOrder");
+    const { result } = await render(() => useOrder(id));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toBeNull();
+    expect(getOrder).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure as an AppError the screen can show", async () => {
+    await signIn();
+    jest.spyOn(api, "getOrder").mockRejectedValueOnce(new TypeError("order.items is undefined"));
+    const { result } = await render(() => useOrder("1001"));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.error).toBeInstanceOf(AppError);
+    expect(result.current.error).toMatchObject({ kind: "unknown", message: ERROR_MESSAGES.unknown });
   });
 });
 

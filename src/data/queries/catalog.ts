@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 
 import { api } from "@/data/api";
+import { withAppError } from "@/data/query-client";
 import { PAGE_SIZE } from "@/domain/catalog-query";
 import { matchCategories, resolveTrail } from "@/domain/taxonomy";
 import type { Product, ProductPage, ProductQuery } from "@/domain/types";
@@ -27,7 +28,7 @@ export type ProductListing = { items: Product[]; total: number; typeCounts: Reco
 export const departmentsQueryOptions = () =>
   queryOptions({
     queryKey: queryKeys.departments(),
-    queryFn: ({ signal }) => api.getDepartments({ signal }),
+    queryFn: ({ signal }) => withAppError(() => api.getDepartments({ signal })),
     staleTime: DEPARTMENTS_STALE_MS,
   });
 
@@ -70,7 +71,7 @@ export function useProducts(query: ProductQuery) {
   const base: ProductQuery = { ...query, page: undefined, pageSize: PAGE_SIZE };
   return useInfiniteQuery({
     queryKey: queryKeys.products(base),
-    queryFn: ({ pageParam, signal }) => api.listProducts({ ...base, page: pageParam }, { signal }),
+    queryFn: ({ pageParam, signal }) => withAppError(() => api.listProducts({ ...base, page: pageParam }, { signal })),
     initialPageParam: 1,
     getNextPageParam: nextPageParam,
     select: toListing,
@@ -81,7 +82,7 @@ export function useProduct(id: string) {
   const client = useQueryClient();
   return useQuery<Product | null>({
     queryKey: queryKeys.product(id),
-    queryFn: ({ signal }) => api.getProduct(id, { signal }),
+    queryFn: ({ signal }) => withAppError(() => api.getProduct(id, { signal })),
     placeholderData: () => cachedProduct(client, id),
   });
 }
@@ -89,14 +90,14 @@ export function useProduct(id: string) {
 export const useProductsByIds = (ids: readonly string[]) =>
   useQuery({
     queryKey: queryKeys.productsByIds(ids),
-    queryFn: ({ signal }) => api.getProducts(ids, { signal }),
+    queryFn: ({ signal }) => withAppError(() => api.getProducts(ids, { signal })),
     placeholderData: keepPreviousData,
   });
 
 const useProductRail = (query: ProductQuery) =>
   useQuery({
     queryKey: queryKeys.productRail(query),
-    queryFn: ({ signal }) => api.listProducts(query, { signal }),
+    queryFn: ({ signal }) => withAppError(() => api.listProducts(query, { signal })),
     select: selectItems,
   });
 
@@ -108,7 +109,7 @@ export function useProductSuggestions(q: string) {
   const term = normalizeSearch(q);
   return useQuery({
     queryKey: queryKeys.productSuggestions(term),
-    queryFn: ({ signal }) => api.listProducts({ q: term, pageSize: SUGGESTION_LIMIT }, { signal }),
+    queryFn: ({ signal }) => withAppError(() => api.listProducts({ q: term, pageSize: SUGGESTION_LIMIT }, { signal })),
     enabled: term.length > 0,
     select: selectItems,
     placeholderData: term ? keepPreviousData : undefined,
@@ -127,7 +128,7 @@ export function useRefine(q: string) {
   const term = normalizeSearch(q);
   return useQuery({
     queryKey: queryKeys.refine(term),
-    queryFn: ({ signal }) => api.refineSearch(term, { signal }),
+    queryFn: ({ signal }) => withAppError(() => api.refineSearch(term, { signal })),
     enabled: term.length > 0,
   });
 }

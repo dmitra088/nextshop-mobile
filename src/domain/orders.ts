@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { normalizeEmail } from "@/lib/email";
-import { fmtShort, fmtWeekday } from "@/lib/format";
+import { fmtShort, fmtWeekday, money, pluralize } from "@/lib/format";
 
 import { addressSchema } from "./checkout";
 import type { Order, OrderItem, OrderStatus } from "./types";
@@ -22,6 +22,21 @@ export const statusTone = (status: OrderStatus): StatusTone => (status === "deli
 
 export const itemCount = (order: Pick<Order, "items">) => order.items.reduce((sum, item) => sum + item.qty, 0);
 
+export const ORDER_NOT_FOUND = "We couldn't find that order.";
+
+export const itemMeta = (item: Pick<OrderItem, "colour" | "qty">) =>
+  item.colour ? `${item.colour} · Qty ${item.qty}` : `Qty ${item.qty}`;
+
+export const itemMetaEach = (item: Pick<OrderItem, "colour" | "qty" | "price">) =>
+  `${itemMeta(item)} · ${money(item.price)} each`;
+
+export function firstItemMeta(order: Pick<Order, "items">) {
+  const [first, ...rest] = order.items;
+  if (!first) return "";
+  const more = rest.length > 0 ? ` · +${pluralize(rest.length, "more item")}` : "";
+  return `${itemMeta(first)} · ${money(first.price)}${more}`;
+}
+
 export const newestFirst = (a: Order, b: Order) => b.placedAt.localeCompare(a.placedAt) || Number(b.id) - Number(a.id);
 
 export const nextOrderId = (orders: readonly Pick<Order, "id">[]) =>
@@ -30,8 +45,6 @@ export const nextOrderId = (orders: readonly Pick<Order, "id">[]) =>
 export const normalizeOrderId = (raw: string) => raw.trim().replace(/^#/, "");
 
 export const sameEmail = (a: string, b: string) => normalizeEmail(a) === normalizeEmail(b);
-
-export const RETURN_WINDOW_DAYS = 30;
 
 export type ReturnableItem = { order: Order; item: OrderItem };
 

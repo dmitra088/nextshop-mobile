@@ -44,6 +44,13 @@ describe("test helpers", () => {
     expect(visibleScreen("E1")).toBeOnTheScreen();
   });
 
+  it("gives each test time for the first full-app render, in the global Jest config", () => {
+    const config = jest.requireActual<{ testTimeout?: number; projects: object[] }>("../../jest.config");
+
+    expect(config.testTimeout).toBeGreaterThanOrEqual(30_000);
+    expect(config.projects.every((project) => !("testTimeout" in project))).toBe(true);
+  });
+
   it("leaves no session behind for the next test after resetApp", async () => {
     await signInWithMockAuth();
 

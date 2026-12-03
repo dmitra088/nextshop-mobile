@@ -3,6 +3,7 @@ import X from "lucide-react-native/icons/x";
 import { useRef, useState } from "react";
 import { Pressable, TextInput, View, type StyleProp, type TextInputInstance, type ViewStyle } from "react-native";
 
+import { MAX_SEARCH_LENGTH } from "@/lib/search";
 import { useTheme } from "@/theme/use-theme";
 
 import { Icon } from "./icon";
@@ -112,6 +113,7 @@ function InputSearchField({
         selectionColor={c.accent}
         cursorColor={c.accent}
         returnKeyType="search"
+        maxLength={MAX_SEARCH_LENGTH}
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel={accessibilityLabel}

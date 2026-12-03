@@ -3,8 +3,8 @@ import { renderHook } from "@testing-library/react-native";
 import * as Network from "expo-network";
 import { AppState } from "react-native";
 
-import { AppError } from "@/data/errors";
-import { createQueryClient, shouldRetry, useQueryClientLifecycle } from "@/data/query-client";
+import { AppError, ERROR_MESSAGES } from "@/data/errors";
+import { createQueryClient, shouldRetry, useQueryClientLifecycle, withAppError } from "@/data/query-client";
 
 type NetworkListener = (state: Network.NetworkState) => void;
 
@@ -43,6 +43,30 @@ describe("shouldRetry", () => {
     ]) {
       expect(shouldRetry(0, error)).toBe(false);
     }
+  });
+});
+
+describe("withAppError", () => {
+  it("passes results and AppErrors through untouched", async () => {
+    const notFound = new AppError("not_found");
+
+    await expect(withAppError(async () => "orders")).resolves.toBe("orders");
+    await expect(
+      withAppError(async () => {
+        throw notFound;
+      })
+    ).rejects.toBe(notFound);
+  });
+
+  it("turns anything else into an unknown AppError with copy a screen can show", async () => {
+    const bug = new TypeError("undefined is not a function");
+
+    const failure = withAppError(async () => {
+      throw bug;
+    });
+
+    await expect(failure).rejects.toBeInstanceOf(AppError);
+    await expect(failure).rejects.toMatchObject({ kind: "unknown", message: ERROR_MESSAGES.unknown, cause: bug });
   });
 });
 

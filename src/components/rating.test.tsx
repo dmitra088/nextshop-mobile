@@ -20,4 +20,14 @@ describe("Rating", () => {
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["full", 18],
+    ["compact", 16],
+  ] as const)("gives the %s link a 44 dp target", async (variant, lineHeight) => {
+    await renderWithTheme(<Rating rating={4.4} reviews={1284} variant={variant} onPress={jest.fn()} />);
+
+    const slop = (44 - lineHeight) / 2;
+    expect(screen.getByRole("link")).toHaveProp("hitSlop", { top: slop, bottom: slop });
+  });
 });

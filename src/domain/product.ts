@@ -20,6 +20,8 @@ export const hasColourChoice = (product: Pick<Product, "colours">) => product.co
 
 export const LOW_STOCK_MAX = 5;
 
+export const UNAVAILABLE_PRODUCT = "This product is no longer available.";
+
 export type Availability =
   { kind: "available" } | { kind: "low_stock"; left: number } | { kind: "sold_out" } | { kind: "archived" };
 

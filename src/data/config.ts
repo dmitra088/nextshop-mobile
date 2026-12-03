@@ -1,7 +1,5 @@
 import { parseHttpUrl } from "@/lib/url";
 
-export type DataSource = "remote" | "mock";
-
 type ConfigBase = {
   webUrl: string;
   googleWebClientId?: string;

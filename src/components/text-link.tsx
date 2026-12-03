@@ -5,13 +5,13 @@ import { useTheme } from "@/theme/use-theme";
 
 import { Text } from "./text";
 
-type LinkSize = 13 | 13.5 | 14;
+type LinkSize = 12.5 | 13 | 13.5 | 14;
 
 type TextLinkProps = {
   label: string;
   onPress: () => void;
   size?: LinkSize;
-  weight?: "medium" | "semibold";
+  weight?: "regular" | "medium" | "semibold";
   color?: ColorName;
   underline?: boolean;
   inline?: boolean;
@@ -23,7 +23,7 @@ type TextLinkProps = {
   testID?: string;
 };
 
-const LINE_HEIGHTS: Record<LinkSize, number> = { 13: 16, 13.5: 19, 14: 20 };
+const LINE_HEIGHTS: Record<LinkSize, number> = { 12.5: 18, 13: 16, 13.5: 19, 14: 20 };
 
 export function TextLink({
   label,
@@ -70,7 +70,7 @@ export function TextLink({
       onPress={onPress}
       hitSlop={{ top: slop, bottom: slop, left: theme.space[1], right: theme.space[1] }}
       testID={testID}
-      style={({ pressed }) => [{ alignSelf: "flex-start" }, pressed && { opacity: 0.6 }, style]}
+      style={({ pressed }) => [pressed && { opacity: 0.6 }, style]}
     >
       <Text color={color} font={weight} style={[{ fontSize: size, lineHeight }, decoration, textStyle]}>
         {label}

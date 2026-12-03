@@ -15,15 +15,18 @@ type RatingProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+const FULL_TEXT = { fontSize: 13, lineHeight: 18 };
+
 export function Rating({ rating, reviews, variant = "compact", onPress, accessible = true, style }: RatingProps) {
   const theme = useTheme();
   const label = ratingLabel(rating, reviews);
+  const lineHeight = variant === "full" ? FULL_TEXT.lineHeight : theme.type.caption.lineHeight;
 
   const content =
     variant === "full" ? (
-      <Text color="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+      <Text color="muted" style={FULL_TEXT}>
         {`${stars(rating)} ${oneDecimal(rating)} · `}
-        <Text color="muted" style={{ fontSize: 13, lineHeight: 18, textDecorationLine: "underline" }}>
+        <Text color="muted" style={[FULL_TEXT, { textDecorationLine: "underline" }]}>
           {pluralize(reviews, "review")}
         </Text>
       </Text>
@@ -32,12 +35,13 @@ export function Rating({ rating, reviews, variant = "compact", onPress, accessib
     );
 
   if (onPress) {
+    const slop = Math.max(0, (theme.size.hitTarget - lineHeight) / 2);
     return (
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={label}
         onPress={onPress}
-        hitSlop={{ top: theme.space[3], bottom: theme.space[3] }}
+        hitSlop={{ top: slop, bottom: slop }}
         style={({ pressed }) => [{ alignSelf: "flex-start" }, pressed && { opacity: 0.6 }, style]}
       >
         {content}

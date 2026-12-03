@@ -1,4 +1,5 @@
 import { toCents } from "@/lib/format";
+import { firstParam } from "@/lib/params";
 import { matchesTerms, MAX_SEARCH_LENGTH, searchTerms } from "@/lib/search";
 
 import type { Department, Product, ProductPage, ProductQuery, ProductSort, SortKey } from "./types";
@@ -21,10 +22,8 @@ export const DEFAULT_SORT: SortKey = "relevance";
 
 const PRODUCT_SORTS: readonly ProductSort[] = [...SORT_OPTIONS.map((option) => option.value), "reviews"];
 
-const firstValue = (raw: unknown) => (Array.isArray(raw) ? raw[0] : raw);
-
 export function parseSort(raw: unknown): SortKey {
-  const value = firstValue(raw);
+  const value = firstParam(raw);
   return SORT_OPTIONS.find((option) => option.value === value)?.value ?? DEFAULT_SORT;
 }
 

@@ -3,7 +3,13 @@ import * as Network from "expo-network";
 import { useEffect } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
-import { isAppError } from "@/data/errors";
+import { isAppError, toAppError, type AppError } from "@/data/errors";
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    defaultError: AppError;
+  }
+}
 
 export const DEFAULT_STALE_MS = 30 * 1000;
 export const MAX_RETRIES = 2;
@@ -12,6 +18,14 @@ export function shouldRetry(failureCount: number, error: unknown) {
   if (failureCount >= MAX_RETRIES || !isAppError(error)) return false;
   if (error.kind === "network" || error.kind === "timeout") return true;
   return error.kind === "unavailable" && (error.status === undefined || error.status >= 500);
+}
+
+export async function withAppError<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw toAppError(error);
+  }
 }
 
 export function createQueryClient() {

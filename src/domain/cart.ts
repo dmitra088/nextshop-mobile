@@ -10,6 +10,8 @@ export const MAX_QTY = 10;
 export const TAX_RATE = 0.08;
 export const MAX_CART_LINES = 50;
 
+export const CART_EMPTY = "Your cart is empty.";
+
 export type Totals = { subtotal: number; tax: number; total: number };
 
 export type PricedLine = CartLine & { product: Product; lineTotal: number };

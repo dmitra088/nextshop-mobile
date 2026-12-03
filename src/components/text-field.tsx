@@ -26,6 +26,7 @@ export type TextFieldProps = Omit<
   error?: string;
   hint?: string;
   secure?: boolean;
+  secureName?: string;
   readOnly?: boolean;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<TextInputInstance>;
@@ -39,6 +40,7 @@ export function TextField({
   error,
   hint,
   secure = false,
+  secureName = "password",
   readOnly = false,
   style,
   ref,
@@ -93,8 +95,8 @@ export function TextField({
             borderWidth,
             borderColor,
             borderRadius: theme.radius.input,
-            backgroundColor: c.card,
-            color: c.ink,
+            backgroundColor: readOnly ? c.canvas : c.card,
+            color: readOnly ? c.muted : c.ink,
             fontFamily: theme.fonts.regular,
             fontSize: theme.type.input.fontSize,
             paddingLeft: inset,
@@ -106,7 +108,7 @@ export function TextField({
         {secure ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={revealed ? "Hide password" : "Show password"}
+            accessibilityLabel={`${revealed ? "Hide" : "Show"} ${secureName}`}
             onPress={() => setRevealed((value) => !value)}
             style={({ pressed }) => ({
               position: "absolute",

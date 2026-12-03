@@ -14,6 +14,7 @@ import type { ReturnInput } from "@/data/commerce/source";
 import { AppError } from "@/data/errors";
 import { queryKeys } from "@/data/queries/keys";
 import { ordersQuery, requireEmail, useAccountEmail } from "@/data/queries/orders";
+import { withAppError } from "@/data/query-client";
 import { eligibleReturnItems } from "@/domain/orders";
 import { onSessionEnd, sessionToken, useSession } from "@/store/session";
 
@@ -24,7 +25,7 @@ export type ProfileUpdate = { name: string };
 export const returnsQuery = (email: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.returns(email ?? ""),
-    queryFn: email ? () => api.listReturns(email) : skipToken,
+    queryFn: email ? () => withAppError(() => api.listReturns(email)) : skipToken,
   });
 
 export function useReturns() {
@@ -40,6 +41,7 @@ export function useReturnableItems() {
       data: orders.data && returns.data ? eligibleReturnItems(orders.data, returns.data) : undefined,
       isPending: orders.isPending || returns.isPending,
       isError: orders.isError || returns.isError,
+      isRefetching: orders.isRefetching || returns.isRefetching,
       error: orders.error ?? returns.error,
       refetch: () => Promise.all([orders.refetch(), returns.refetch()]),
     }),
@@ -50,7 +52,8 @@ export function useRequestReturn() {
   const email = useAccountEmail();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: ReturnRequestInput) => api.requestReturn({ ...input, email: requireEmail(email) }),
+    mutationFn: (input: ReturnRequestInput) =>
+      withAppError(() => api.requestReturn({ ...input, email: requireEmail(email) })),
     onSuccess: () => {
       if (email) queryClient.invalidateQueries({ queryKey: queryKeys.returns(email) });
     },
@@ -61,7 +64,7 @@ export function useAddresses() {
   const email = useAccountEmail();
   return useQuery({
     queryKey: queryKeys.addresses(email ?? ""),
-    queryFn: email ? () => api.listAddresses(email) : skipToken,
+    queryFn: email ? () => withAppError(() => api.listAddresses(email)) : skipToken,
   });
 }
 
@@ -75,14 +78,14 @@ export function useConnectedAccounts() {
   const email = useAccountEmail();
   return useQuery({
     queryKey: queryKeys.connectedAccounts(email ?? ""),
-    queryFn: email ? () => api.listConnectedAccounts(requireToken()) : skipToken,
+    queryFn: email ? () => withAppError(() => api.listConnectedAccounts(requireToken())) : skipToken,
   });
 }
 
 export function useUpdateProfile() {
   const updateName = useSession((state) => state.updateName);
   return useMutation({
-    mutationFn: ({ name }: ProfileUpdate) => updateName(name),
+    mutationFn: ({ name }: ProfileUpdate) => withAppError(() => updateName(name)),
   });
 }
 

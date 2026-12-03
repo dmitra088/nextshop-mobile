@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { palette } from "@/theme/tokens";
 import { renderWithTheme } from "@/test/render";
 
 import { TextField } from "./text-field";
@@ -41,9 +42,36 @@ describe("TextField", () => {
     expect(screen.getByText("At least 8 characters.")).toBeOnTheScreen();
   });
 
+  it("names what the show and hide button reveals", async () => {
+    await renderWithTheme(<TextField label="CVC" secure secureName="security code" />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Show security code" }));
+
+    expect(screen.getByRole("button", { name: "Hide security code" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /password/ })).toBeNull();
+  });
+
   it("is not editable while read-only", async () => {
     await renderWithTheme(<TextField label="Email" readOnly />);
 
     expect(screen.getByLabelText("Email")).toHaveProp("editable", false);
+  });
+
+  it("looks read-only on the canvas with muted text", async () => {
+    await renderWithTheme(
+      <>
+        <TextField label="Email" value="priya@example.com" readOnly />
+        <TextField label="Name" value="Priya Nair" />
+      </>
+    );
+
+    expect(screen.getByLabelText("Email")).toHaveStyle({
+      backgroundColor: palette.light.canvas,
+      color: palette.light.muted,
+    });
+    expect(screen.getByLabelText("Name")).toHaveStyle({
+      backgroundColor: palette.light.card,
+      color: palette.light.ink,
+    });
   });
 });

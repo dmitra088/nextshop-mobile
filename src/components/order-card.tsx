@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { statusLabel, statusTone } from "@/domain/orders";
+import { firstItemMeta, statusLabel, statusTone } from "@/domain/orders";
 import type { Order } from "@/domain/types";
 import { fmtDate, money, shortName } from "@/lib/format";
 import { useTheme } from "@/theme/use-theme";
@@ -19,13 +19,6 @@ type OrderCardProps = {
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
-
-function firstItemMeta(order: Order) {
-  const [first, ...rest] = order.items;
-  if (!first) return "";
-  const more = rest.length > 0 ? `+${rest.length} more ${rest.length === 1 ? "item" : "items"}` : undefined;
-  return [first.colour, `Qty ${first.qty}`, money(first.price), more].filter(Boolean).join(" · ");
-}
 
 export function OrderCard({ order, variant = "full", onPress, actions, imageUrl, style, testID }: OrderCardProps) {
   const theme = useTheme();

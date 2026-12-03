@@ -5,7 +5,7 @@ import { shortName } from "@/lib/format";
 import { useCart } from "@/store/cart";
 import { useToast } from "@/store/toast";
 
-export type AddToCartOptions = { colour?: string; qty?: number };
+type AddToCartOptions = { colour?: string; qty?: number };
 
 export const CART_FULL = "Your cart is full. Remove something to make room for this.";
 

@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
+import { api } from "@/data/api";
+import { AppError, ERROR_MESSAGES } from "@/data/errors";
 import {
   useCategorySuggestions,
   useDeals,
@@ -66,11 +68,33 @@ describe("product hooks", () => {
     const listing = await renderHook(() => useProducts({ path: ["home"] }), { wrapper });
     await waitFor(() => expect(listing.result.current.isSuccess).toBe(true));
 
+    const getProduct = api.getProduct;
+    let respond: () => void = () => undefined;
+    jest.spyOn(api, "getProduct").mockImplementationOnce(
+      (id, options) =>
+        new Promise((resolve) => {
+          respond = () => resolve(getProduct(id, options));
+        })
+    );
+
     const { result } = await renderHook(() => useProduct("29"), { wrapper });
     expect(result.current.data?.name).toBe("Oak Side Table");
     expect(result.current.isPlaceholderData).toBe(true);
+
+    await act(async () => respond());
+
     await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
     expect(result.current.data?.id).toBe("29");
+  });
+
+  it("reports a failed request as an AppError the screen can show", async () => {
+    jest.spyOn(api, "getDepartments").mockRejectedValueOnce(new Error("socket hang up"));
+    const { result } = await renderHook(() => useDepartments(), { wrapper: createQueryWrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.error).toBeInstanceOf(AppError);
+    expect(result.current.error?.message).toBe(ERROR_MESSAGES.unknown);
   });
 
   it("loads products by id in the order asked", async () => {
