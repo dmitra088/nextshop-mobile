@@ -1,5 +1,15 @@
-import { PlaceholderScreen } from "@/features/shell/placeholder-screen";
+import { Screen } from "@/components/screen";
+
+import { CheckoutFallback } from "./checkout-fallback";
+import { PaymentForm } from "./payment-form";
+import { usePricedCart } from "./use-priced-cart";
 
 export function PaymentScreen() {
-  return <PlaceholderScreen code="D2" title="Payment" />;
+  const state = usePricedCart();
+
+  return (
+    <Screen edges={[]} testID="screen-D2">
+      {state.status === "ready" ? <PaymentForm cart={state.cart} /> : <CheckoutFallback state={state} />}
+    </Screen>
+  );
 }
