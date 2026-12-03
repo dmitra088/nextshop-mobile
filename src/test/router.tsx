@@ -2,10 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { router, type Href } from "expo-router";
 import { act, renderRouter, screen, waitFor, type RenderRouterResult } from "expo-router/testing-library";
-import { Pressable, Text } from "react-native";
 
 import { queryClient } from "@/data/query-client";
-import { useRequireAccount } from "@/hooks/use-require-account";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
 import { useRecent } from "@/store/recent";
@@ -14,7 +12,9 @@ import { useSaved } from "@/store/saved";
 import { useSettings } from "@/store/settings";
 import { useToast } from "@/store/toast";
 
-export const APP_DIRECTORY = "src/app";
+const APP_DIRECTORY = "src/app";
+
+const FIRST_RENDER_TIMEOUT_MS = 10_000;
 
 export const PRIYA: SessionUser = {
   id: "user-priya",
@@ -24,8 +24,6 @@ export const PRIYA: SessionUser = {
 };
 
 export const PRIYA_PASSWORD = "secret-password";
-
-export const CHECKOUT_GATE_LABEL = "Sign in to check out";
 
 type RouteSummary = { name: string; state?: NavigatorSummary };
 
@@ -54,27 +52,11 @@ export async function signInWithMockAuth(email: string = PRIYA.email, password: 
   await act(() => useSession.getState().signInWithEmail(email, password));
 }
 
-export function CartGateScreen() {
-  const requireAccount = useRequireAccount();
-  return (
-    <Pressable accessibilityRole="button" testID="screen-B4" onPress={() => requireAccount("/checkout/shipping")}>
-      <Text>{CHECKOUT_GATE_LABEL}</Text>
-    </Pressable>
-  );
-}
-
-export function YourOrdersGateScreen() {
-  const requireAccount = useRequireAccount();
-  return (
-    <Pressable accessibilityRole="button" testID="screen-A6" onPress={() => requireAccount("/account/orders")}>
-      <Text>Your orders</Text>
-    </Pressable>
-  );
-}
-
 export async function renderApp({ initialUrl = "/" }: { initialUrl?: string } = {}): Promise<RenderRouterResult> {
   const result = await renderRouter(APP_DIRECTORY, { initialUrl });
-  await waitFor(() => expect(screen.queryAllByTestId(/^screen-/).length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.queryAllByTestId(/^screen-/).length).toBeGreaterThan(0), {
+    timeout: FIRST_RENDER_TIMEOUT_MS,
+  });
   return result;
 }
 

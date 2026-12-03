@@ -1,8 +1,11 @@
-import { fireEvent, screen } from "expo-router/testing-library";
+import { fireEvent, screen, within } from "expo-router/testing-library";
 
 import { navigate, renderApp, resetApp, routeTree, settle, signInLocally, visibleScreen } from "@/test/router";
 
-jest.mock("@/features/track/track-screen", () => ({ TrackScreen: require("@/test/router").YourOrdersGateScreen }));
+async function pressYourOrders() {
+  await fireEvent.press(within(visibleScreen("A6")).getByRole("link", { name: "Your orders" }));
+  await settle();
+}
 
 describe("useRequireAccount", () => {
   beforeEach(resetApp);
@@ -12,11 +15,21 @@ describe("useRequireAccount", () => {
     const app = await renderApp();
     await navigate("/track");
 
-    await fireEvent.press(screen.getByRole("button", { name: "Your orders" }));
-    await settle();
+    await pressYourOrders();
 
     expect(screen).toHavePathname("/account/orders");
     expect(visibleScreen("E2")).toBeOnTheScreen();
     expect(routeTree(app)).toBe("(tabs){index,account{index,orders/index}}");
+  });
+
+  it("opens the sign-in sheet with next when signed out", async () => {
+    const app = await renderApp();
+    await navigate("/track");
+
+    await pressYourOrders();
+
+    expect(screen).toHavePathname("/login");
+    expect(screen).toHaveSearchParams({ next: "/account/orders" });
+    expect(routeTree(app)).toBe("(tabs){index},track,(auth){login}");
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, within } from "expo-router/testing-library";
 
 import type { NextRoute } from "@/lib/next";
 import { useCart } from "@/store/cart";
@@ -6,7 +6,6 @@ import { useCheckout } from "@/store/checkout";
 import { useSaved } from "@/store/saved";
 import { expireSession, useSession } from "@/store/session";
 import {
-  CHECKOUT_GATE_LABEL,
   goBack,
   navigate,
   PRIYA,
@@ -19,8 +18,6 @@ import {
   visibleScreen,
 } from "@/test/router";
 
-jest.mock("@/features/cart/cart-screen", () => ({ CartScreen: require("@/test/router").CartGateScreen }));
-
 const DEMO_ADDRESS = {
   name: "Priya Nair",
   line1: "41 Residency Rd",
@@ -29,8 +26,17 @@ const DEMO_ADDRESS = {
   phone: "+91 98450 01234",
 };
 
+const BASKET = [{ productId: "1", colour: "Matte black", qty: 1 }];
+
+async function openCart() {
+  useCart.setState({ lines: BASKET });
+  const app = await renderApp({ initialUrl: "/cart" });
+  await settle();
+  return app;
+}
+
 async function pressCheckoutGate() {
-  await fireEvent.press(screen.getByRole("button", { name: CHECKOUT_GATE_LABEL }));
+  await fireEvent.press(within(visibleScreen("B4")).getByRole("button", { name: "Sign in to check out" }));
   await settle();
 }
 
@@ -48,8 +54,7 @@ describe("sign-in sheet", () => {
   beforeEach(resetApp);
 
   it("opens from the cart gate with next and continues to shipping after sign-in", async () => {
-    useCart.setState({ lines: [{ productId: "1", colour: "Matte black", qty: 1 }] });
-    const app = await renderApp({ initialUrl: "/cart" });
+    const app = await openCart();
 
     await pressCheckoutGate();
 
@@ -67,12 +72,12 @@ describe("sign-in sheet", () => {
     await goBack();
 
     expect(screen).toHavePathname("/cart");
-    expect(useCart.getState().lines).toEqual([{ productId: "1", colour: "Matte black", qty: 1 }]);
+    expect(useCart.getState().lines).toEqual(BASKET);
   });
 
   it("resumes checkout at the first incomplete step after signing in from the gate", async () => {
     useCheckout.getState().setAddress(DEMO_ADDRESS);
-    const app = await renderApp({ initialUrl: "/cart" });
+    const app = await openCart();
 
     await pressCheckoutGate();
     await signIn("/checkout/shipping");
@@ -82,7 +87,7 @@ describe("sign-in sheet", () => {
   });
 
   it("continues to shipping after creating an account from the gate", async () => {
-    const app = await renderApp({ initialUrl: "/cart" });
+    const app = await openCart();
     await pressCheckoutGate();
     await navigate({ pathname: "/register", params: { next: "/checkout/shipping" } });
     expect(visibleScreen("A4")).toBeOnTheScreen();
@@ -97,15 +102,15 @@ describe("sign-in sheet", () => {
   });
 
   it("closes with ✕ and leaves the cart and session untouched", async () => {
-    useCart.setState({ lines: [{ productId: "15", qty: 2 }] });
-    const app = await renderApp({ initialUrl: "/cart" });
+    const app = await openCart();
     await pressCheckoutGate();
 
-    await goBack();
+    await fireEvent.press(within(visibleScreen("A1")).getByRole("button", { name: "Close and return to cart" }));
+    await settle();
 
     expect(screen).toHavePathname("/cart");
     expect(routeTree(app)).toBe("(tabs){cart}");
-    expect(useCart.getState().lines).toEqual([{ productId: "15", qty: 2 }]);
+    expect(useCart.getState().lines).toEqual(BASKET);
     expect(useSession.getState()).toMatchObject({ status: "signedOut", pendingNext: undefined });
   });
 
