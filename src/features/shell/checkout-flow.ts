@@ -12,7 +12,7 @@ export const STEP_PATHS = {
 export const checkoutStepsFor = (draft: CheckoutDraft): CheckoutStep[] =>
   CHECKOUT_STEPS.slice(0, stepNumber(firstIncompleteStep(draft)));
 
-export function stepAt(pathname: string): StepNumber {
+export function stepAt(pathname: string): StepNumber | undefined {
   const step = CHECKOUT_STEPS.find((path) => path === pathname);
-  return step ? stepNumber(step) : 1;
+  return step ? stepNumber(step) : undefined;
 }

@@ -27,7 +27,7 @@ export type NavigatorNode = { key?: string; type?: string; routes: readonly Rout
 
 export type RouteNode = { name: string; state?: NavigatorNode };
 
-export type StackPop = { target: string; count: number; routes: string[] };
+type StackPop = { target: string; count: number; routes: string[] };
 
 function closedTop(routes: readonly RouteNode[], closed: ReadonlySet<string>) {
   const names: string[] = [];

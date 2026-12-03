@@ -31,7 +31,9 @@ describe("stepAt", () => {
     expect(stepAt("/checkout/review")).toBe(3);
   });
 
-  it("treats the resume route as the first step", () => {
-    expect(stepAt("/checkout")).toBe(1);
+  it("has no step outside the three step routes", () => {
+    expect(stepAt("/checkout")).toBeUndefined();
+    expect(stepAt("/order/1002")).toBeUndefined();
+    expect(stepAt("/cart")).toBeUndefined();
   });
 });
