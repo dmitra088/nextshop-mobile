@@ -7,7 +7,7 @@ import { OptionSheet } from "@/components/option-sheet";
 import type { Appearance } from "@/domain/types";
 import { useSettings } from "@/store/settings";
 
-export const APPEARANCE_OPTIONS = [
+const APPEARANCE_OPTIONS = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
