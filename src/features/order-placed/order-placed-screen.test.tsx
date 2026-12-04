@@ -30,7 +30,7 @@ async function openOrder(id = "1002") {
 describe("OrderPlacedScreen", () => {
   beforeEach(async () => {
     await resetApp();
-    jest.useFakeTimers({ now: new Date("2026-09-15T09:00:00Z") });
+    jest.useFakeTimers({ now: new Date(2026, 8, 15, 9, 0) });
     signInLocally();
     await placeDemoOrder();
   });

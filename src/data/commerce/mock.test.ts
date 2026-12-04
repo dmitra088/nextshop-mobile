@@ -21,6 +21,8 @@ const office: Address = {
   phone: "+91 90000 00000",
 };
 
+const NOW = new Date(2026, 8, 15, 9, 30);
+
 const place = (overrides: Partial<PlaceOrderInput> = {}) =>
   commerceApi.placeOrder({
     email: SHOPPER,
@@ -31,7 +33,7 @@ const place = (overrides: Partial<PlaceOrderInput> = {}) =>
   });
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: new Date("2026-09-15T09:30:00.000Z") });
+  jest.useFakeTimers({ now: NOW });
   await AsyncStorage.clear();
 });
 
@@ -116,6 +118,16 @@ describe("placeOrder", () => {
     expect((await place({ payment: { method: "upi" } })).payment).toBe("UPI");
   });
 
+  it("dates the order on the phone's own calendar day, at either end of it", async () => {
+    for (const [hour, minute] of [
+      [0, 5],
+      [23, 55],
+    ] as const) {
+      jest.setSystemTime(new Date(2026, 8, 15, hour, minute));
+      expect(await place()).toMatchObject({ placedAt: "2026-09-15", deliveryDate: "2026-09-20" });
+    }
+  });
+
   it("keeps only the payment summary", async () => {
     const entered = { method: "card", last4: "4242", number: "4242424242424242", cvc: "123" } as const;
     await place({ payment: entered });
@@ -152,7 +164,7 @@ describe("returns", () => {
       productId: "15",
       reason: "Changed my mind",
       refund: "original",
-      requestedAt: "2026-09-15T09:30:00.000Z",
+      requestedAt: NOW.toISOString(),
     });
     expect(await commerceApi.listReturns(SHOPPER)).toEqual([request]);
 

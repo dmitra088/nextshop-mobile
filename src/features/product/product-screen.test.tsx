@@ -34,8 +34,18 @@ describe("product", () => {
   beforeEach(resetApp);
   afterEach(() => jest.restoreAllMocks());
 
+  it.each([
+    { moment: "just after midnight", hour: 0, minute: 5 },
+    { moment: "late in the evening", hour: 22, minute: 30 },
+  ])("counts the week to delivery from the phone's own today, $moment", async ({ hour, minute }) => {
+    jest.useFakeTimers({ now: new Date(2026, 8, 15, hour, minute) });
+    await openProduct();
+
+    expect(screen.getByText("Free delivery Tue 22 Sep")).toBeOnTheScreen();
+  });
+
   it("shows the breadcrumb, price, discount and the delivery date a week out", async () => {
-    jest.useFakeTimers({ now: new Date("2026-09-15T08:00:00Z") });
+    jest.useFakeTimers({ now: new Date(2026, 8, 15, 8, 0) });
     await openProduct();
 
     expect(screen.getByTestId("screen-C3")).toBeOnTheScreen();

@@ -14,13 +14,13 @@ import { TextLink } from "@/components/text-link";
 import { discountPercent, NO_LONGER_AVAILABLE } from "@/domain/product";
 import type { TrailNode } from "@/domain/taxonomy";
 import type { Colour, Product } from "@/domain/types";
-import { addDays, fmtWeekday } from "@/lib/format";
+import { addDays, fmtWeekday, localToday } from "@/lib/format";
 import { useTheme } from "@/theme/use-theme";
 
 const DELIVERY_DAYS_FROM_TODAY = 7;
 
-export const deliveryEta = (today: Date = new Date()) =>
-  fmtWeekday(addDays(today, DELIVERY_DAYS_FROM_TODAY).toISOString());
+export const deliveryEta = (now: Date = new Date()) =>
+  fmtWeekday(addDays(localToday(now), DELIVERY_DAYS_FROM_TODAY).toISOString());
 
 const SMALL_TEXT = { fontSize: 13, lineHeight: 18 };
 

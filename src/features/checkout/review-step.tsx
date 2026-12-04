@@ -12,7 +12,7 @@ import { lineKey, type PricedCart } from "@/domain/cart";
 import { deliveryDateFor, paymentSummary } from "@/domain/checkout";
 import { itemMeta } from "@/domain/orders";
 import type { Address, Payment } from "@/domain/types";
-import { fmtWeekday, isoDate, money, shortName } from "@/lib/format";
+import { fmtWeekday, isoDate, localToday, money, shortName } from "@/lib/format";
 import { useTheme } from "@/theme/use-theme";
 
 import { CheckoutBottomBar } from "./checkout-bottom-bar";
@@ -21,7 +21,7 @@ import { shipToLine } from "./ship-to-card";
 
 export type ReviewOrder = { cart: PricedCart; address: Address; payment: Payment };
 
-const arrivalDate = () => fmtWeekday(deliveryDateFor(isoDate(new Date())));
+const arrivalDate = () => fmtWeekday(deliveryDateFor(isoDate(localToday())));
 
 type ReviewStepProps = {
   review: ReviewOrder;

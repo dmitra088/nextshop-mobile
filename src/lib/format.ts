@@ -54,5 +54,8 @@ export function addDays(date: Date, days: number) {
 
 export const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
+export const localToday = (now: Date = new Date()) =>
+  new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+
 export const pluralize = (n: number, singular: string, plural = `${singular}s`) =>
   `${fmtCount(n)} ${n === 1 ? singular : plural}`;

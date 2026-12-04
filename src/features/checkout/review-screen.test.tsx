@@ -28,7 +28,7 @@ async function placeOrder() {
 describe("ReviewScreen", () => {
   beforeEach(async () => {
     await resetApp();
-    jest.useFakeTimers({ now: new Date("2026-09-15T09:00:00Z") });
+    jest.useFakeTimers({ now: new Date(2026, 8, 15, 9, 0) });
     signInLocally();
     useCart.getState().add("1", "Matte black");
     useCart.getState().add("15");
@@ -55,6 +55,24 @@ describe("ReviewScreen", () => {
     expect(review().getByLabelText("Total, $287.28")).toBeOnTheScreen();
     expect(review().getByText("Anything you order can be returned free within 30 days.")).toBeOnTheScreen();
     expect(review().getByRole("button", { name: PLACE_ORDER })).toBeOnTheScreen();
+  });
+
+  it.each([
+    { moment: "just after midnight", hour: 0, minute: 5 },
+    { moment: "late in the evening", hour: 22, minute: 30 },
+  ])("dates the delivery and the order from the phone's own today, $moment", async ({ hour, minute }) => {
+    jest.setSystemTime(new Date(2026, 8, 15, hour, minute));
+    await openReview();
+
+    expect(review().getByLabelText("Delivery, Free · arrives by Sun 20 Sep")).toBeOnTheScreen();
+
+    await placeOrder();
+
+    await waitFor(() => expect(screen).toHavePathname("/order/1002"));
+    expect(await api.getOrder("priya@example.com", "1002")).toMatchObject({
+      placedAt: "2026-09-15",
+      deliveryDate: "2026-09-20",
+    });
   });
 
   it("goes back to shipping to change the address", async () => {

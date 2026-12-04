@@ -249,7 +249,7 @@ describe("spec §11 acceptance checklist", () => {
   });
 
   it("closes checkout from ‹ Cart, steps back from the meter, and replaces checkout with the placed order", async () => {
-    jest.useFakeTimers({ now: new Date("2026-09-15T09:00:00Z") });
+    jest.useFakeTimers({ now: new Date(2026, 8, 15, 9, 0) });
     signInLocally();
     useCart.setState({ lines: BASKET });
     const app = await openApp("/cart");

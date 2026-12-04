@@ -19,7 +19,7 @@ import {
 } from "@/domain/orders";
 import type { Address, Order, OrderItem, SavedItem } from "@/domain/types";
 import { normalizeEmail } from "@/lib/email";
-import { isoDate, roundMoney } from "@/lib/format";
+import { isoDate, localToday, roundMoney } from "@/lib/format";
 
 import type { CommerceSource, PlaceOrderInput, ReturnInput } from "./source";
 import { readCollection, transact } from "./storage";
@@ -82,7 +82,7 @@ async function placeOrder(input: PlaceOrderInput): Promise<Order> {
   const items = input.items.map(copyItem);
   if (!email || !address || !payment || items.length === 0 || !items.every(isValidItem)) throw invalid();
   return transact("orders", parseOrders, (placed) => {
-    const placedAt = isoDate(new Date());
+    const placedAt = isoDate(localToday());
     const order: Order = {
       id: nextOrderId([...SEED_ORDERS, ...placed]),
       email,

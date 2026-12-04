@@ -6,6 +6,7 @@ import {
   fmtWeekday,
   fromCents,
   isoDate,
+  localToday,
   money,
   pluralize,
   roundMoney,
@@ -53,6 +54,14 @@ describe("dates", () => {
     expect(isoDate(addDays(placed, 5))).toBe("2026-09-20");
     expect(isoDate(addDays(new Date("2026-12-30T00:00:00.000Z"), 7))).toBe("2027-01-06");
     expect(placed.toISOString()).toBe("2026-09-15T12:00:00.000Z");
+  });
+
+  it("takes today from the phone's own calendar, whatever its time zone", () => {
+    for (const now of [new Date(2026, 8, 15, 0, 5), new Date(2026, 8, 15, 23, 55)]) {
+      expect(isoDate(localToday(now))).toBe("2026-09-15");
+      expect(fmtDate(localToday(now).toISOString())).toBe("15 Sep 2026");
+    }
+    expect(isoDate(localToday(new Date(2026, 11, 31, 23, 59)))).toBe("2026-12-31");
   });
 });
 
