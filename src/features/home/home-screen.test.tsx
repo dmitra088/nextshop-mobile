@@ -46,7 +46,7 @@ describe("HomeScreen", () => {
   });
 
   it.each([
-    ["button", "Search", "/search"],
+    ["button", "Search products", "/search"],
     ["button", "Shop today's deals", "/browse/deals"],
     ["link", "See all departments", "/browse"],
     ["link", "See all deals", "/browse/deals"],

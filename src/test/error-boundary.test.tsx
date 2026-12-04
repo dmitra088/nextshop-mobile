@@ -31,7 +31,7 @@ describe("error boundary", () => {
     await settle();
 
     expect(visibleScreen("B1")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Search" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Search products" })).toBeOnTheScreen();
     consoleError.mockRestore();
   });
 });

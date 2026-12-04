@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
-import { palette } from "@/theme/tokens";
+import { palette, size } from "@/theme/tokens";
 import { renderWithTheme } from "@/test/render";
 
 import { TextField } from "./text-field";
@@ -27,6 +28,15 @@ describe("TextField", () => {
     expect(screen.getByLabelText("Password")).toHaveProp("secureTextEntry", false);
     expect(screen.getByRole("button", { name: "Hide password" })).toBeOnTheScreen();
     expect(screen.getByText("Hide")).toBeOnTheScreen();
+  });
+
+  it("lets the input and its Show button grow with larger text instead of clipping it", async () => {
+    await renderWithTheme(<TextField label="Password" secure />);
+
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveStyle({ minHeight: size.control });
+    expect(StyleSheet.flatten(input.props.style).height).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Show password" })).toHaveStyle({ top: 0, bottom: 0 });
   });
 
   it("shows the error message and reads it as the hint", async () => {

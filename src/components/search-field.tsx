@@ -42,7 +42,7 @@ export function SearchField(props: SearchFieldProps) {
 function PressableSearchField({
   onPress,
   placeholder = PLACEHOLDER,
-  accessibilityLabel = "Search",
+  accessibilityLabel = "Search products",
   style,
   testID,
 }: PressableSearchFieldProps) {
@@ -55,7 +55,7 @@ function PressableSearchField({
       testID={testID}
       style={({ pressed }) => [
         {
-          height: theme.size.hitTarget,
+          minHeight: theme.size.hitTarget,
           flexDirection: "row",
           alignItems: "center",
           gap: theme.space[2.5],
@@ -119,7 +119,7 @@ function InputSearchField({
         accessibilityLabel={accessibilityLabel}
         testID={testID}
         style={{
-          height: theme.size.hitTarget,
+          minHeight: theme.size.hitTarget,
           borderWidth: 1.5,
           borderColor: focused ? c.ink : c.line3,
           borderRadius: theme.radius.button,

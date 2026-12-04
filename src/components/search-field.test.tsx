@@ -1,6 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { MAX_SEARCH_LENGTH } from "@/lib/search";
+import { size } from "@/theme/tokens";
 import { renderWithTheme } from "@/test/render";
 
 import { SearchField } from "./search-field";
@@ -10,7 +12,7 @@ describe("SearchField", () => {
     const onPress = jest.fn();
     await renderWithTheme(<SearchField mode="pressable" onPress={onPress} />);
 
-    await fireEvent.press(screen.getByRole("button", { name: "Search" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Search products" }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Search 5,000+ products")).toBeOnTheScreen();
@@ -20,6 +22,18 @@ describe("SearchField", () => {
     await renderWithTheme(<SearchField mode="input" value="" onChangeText={jest.fn()} />);
 
     expect(screen.getByLabelText("Search products")).toHaveProp("maxLength", MAX_SEARCH_LENGTH);
+  });
+
+  it("grows with larger text instead of clipping it, in both modes", async () => {
+    await renderWithTheme(<SearchField mode="pressable" onPress={jest.fn()} />);
+    const pill = screen.getByRole("button", { name: "Search products" });
+    expect(pill).toHaveStyle({ minHeight: size.hitTarget });
+    expect(StyleSheet.flatten(pill.props.style).height).toBeUndefined();
+
+    await renderWithTheme(<SearchField mode="input" value="" onChangeText={jest.fn()} />);
+    const input = screen.getByLabelText("Search products");
+    expect(input).toHaveStyle({ minHeight: size.hitTarget });
+    expect(StyleSheet.flatten(input.props.style).height).toBeUndefined();
   });
 
   it("clears the query from the clear button", async () => {

@@ -91,7 +91,7 @@ export function TextField({
           onBlur={handleBlur}
           {...inputProps}
           style={{
-            height: theme.size.control,
+            minHeight: theme.size.control,
             borderWidth,
             borderColor,
             borderRadius: theme.radius.input,
@@ -113,8 +113,8 @@ export function TextField({
             style={({ pressed }) => ({
               position: "absolute",
               right: 2,
-              top: 2,
-              height: theme.size.hitTarget,
+              top: 0,
+              bottom: 0,
               minWidth: theme.size.hitTarget,
               paddingHorizontal: theme.space[3],
               alignItems: "center",

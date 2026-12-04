@@ -31,7 +31,7 @@ const paneRows = (browse: ReturnType<typeof within>) =>
   browse
     .getAllByRole("button")
     .map((row) => String(row.props.accessibilityLabel))
-    .filter((label) => !DEPARTMENTS.includes(label) && label !== "Search");
+    .filter((label) => !DEPARTMENTS.includes(label) && label !== "Search products");
 
 describe("BrowseScreen", () => {
   beforeEach(resetApp);
@@ -106,7 +106,7 @@ describe("BrowseScreen", () => {
   it("opens search from the search field", async () => {
     const browse = await openBrowse();
 
-    await fireEvent.press(browse.getByRole("button", { name: "Search" }));
+    await fireEvent.press(browse.getByRole("button", { name: "Search products" }));
     await settle();
 
     expect(screen).toHavePathname("/search");
