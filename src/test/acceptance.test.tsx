@@ -37,6 +37,29 @@ const androidIt = Platform.OS === "android" ? it : it.skip;
 
 const on = (code: string) => within(visibleScreen(code));
 
+type HostNode = { type: unknown; props: { testID?: unknown }; children: unknown };
+
+const isHostNode = (value: unknown): value is HostNode =>
+  typeof value === "object" && value !== null && "type" in value && "props" in value;
+
+const NATIVE_SCREENS: readonly unknown[] = ["RNSScreen", "RNSModalScreen"];
+
+function nativeScreens(value: unknown): HostNode[] {
+  if (Array.isArray(value)) return value.flatMap(nativeScreens);
+  if (!isHostNode(value)) return [];
+  return [...(NATIVE_SCREENS.includes(value.type) ? [value] : []), ...nativeScreens(value.children)];
+}
+
+function holds(value: unknown, testID: string): boolean {
+  if (Array.isArray(value)) return value.some((child) => holds(child, testID));
+  return isHostNode(value) && (value.props.testID === testID || holds(value.children, testID));
+}
+
+const nativeScreensAround = (code: string) =>
+  nativeScreens(screen.toJSON())
+    .filter((host) => holds(host.children, `screen-${code}`))
+    .map((host) => host.props);
+
 async function openApp(initialUrl = "/") {
   const app = await renderApp({ initialUrl });
   await settle();
@@ -248,7 +271,7 @@ describe("spec §11 acceptance checklist", () => {
     expect(screen.getByRole("tab", { name: "Cart, 1 item" })).toBeOnTheScreen();
   });
 
-  it("closes checkout from ‹ Cart, steps back from the meter, and replaces checkout with the placed order", async () => {
+  it("keeps checkout from being swiped away, closes it from ‹ Cart, steps back from the meter, and replaces it with the placed order", async () => {
     jest.useFakeTimers({ now: new Date(2026, 8, 15, 9, 0) });
     signInLocally();
     useCart.setState({ lines: BASKET });
@@ -256,6 +279,9 @@ describe("spec §11 acceptance checklist", () => {
 
     await press("B4", "button", "Proceed to checkout");
     expect(routeTree(app)).toBe("(tabs){cart},checkout{shipping}");
+    expect(nativeScreensAround("D1")).toContainEqual(
+      expect.objectContaining({ stackPresentation: "fullScreenModal", gestureEnabled: false })
+    );
     await fireEvent.press(screen.getByRole("button", { name: "Leave checkout, back to cart" }));
     await settle();
     expect(routeTree(app)).toBe("(tabs){cart}");
@@ -279,6 +305,7 @@ describe("spec §11 acceptance checklist", () => {
     expect(screen).toHavePathname("/order/1002");
     expect(on("D4").getByText("Thank you — order 1002 is placed.")).toBeOnTheScreen();
     expect(routeTree(app)).toBe("(tabs){cart},order/[id]");
+    expect(nativeScreensAround("D4")).toEqual([expect.objectContaining({ gestureEnabled: false })]);
     expect(useCart.getState().lines).toEqual([]);
 
     await goBack();

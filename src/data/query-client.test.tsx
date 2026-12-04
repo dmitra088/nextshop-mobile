@@ -71,12 +71,21 @@ describe("withAppError", () => {
 });
 
 describe("createQueryClient", () => {
+  const clients: ReturnType<typeof createQueryClient>[] = [];
+
+  const newClient = () => {
+    const client = createQueryClient();
+    clients.push(client);
+    return client;
+  };
+
   afterEach(() => {
+    for (const client of clients.splice(0)) client.clear();
     onlineManager.setOnline(true);
   });
 
   it("keeps catalog data fresh for about thirty seconds and never retries mutations", () => {
-    const client = createQueryClient();
+    const client = newClient();
     const defaults = client.getDefaultOptions();
     expect(defaults.queries?.staleTime).toBe(30_000);
     expect(defaults.queries?.retry).toBe(shouldRetry);
@@ -85,7 +94,7 @@ describe("createQueryClient", () => {
 
   it("still runs on-device queries while offline", async () => {
     onlineManager.setOnline(false);
-    const client = createQueryClient();
+    const client = newClient();
 
     await expect(client.fetchQuery({ queryKey: ["local"], queryFn: async () => "mock orders" })).resolves.toBe(
       "mock orders"
@@ -94,7 +103,7 @@ describe("createQueryClient", () => {
 
   it("settles a request that can't reach NextShop as an error instead of pausing it while offline", async () => {
     onlineManager.setOnline(false);
-    const client = createQueryClient();
+    const client = newClient();
     const queryFn = jest.fn(async () => {
       throw new AppError("network");
     });
