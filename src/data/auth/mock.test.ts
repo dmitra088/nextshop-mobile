@@ -122,8 +122,8 @@ describe("mock sessions", () => {
 
 describe("mock social sign-in", () => {
   it("uses the email and name inside Google's id token", async () => {
-    const session = await mockAuth.signInWithGoogle(fakeJwt({ email: "ana.ruiz@gmail.com", name: "Ana Ruiz" }));
-    expect(session.user).toMatchObject({ email: "ana.ruiz@gmail.com", name: "Ana Ruiz" });
+    const session = await mockAuth.signInWithGoogle(fakeJwt({ email: "ana.ruiz@example.com", name: "Ana Ruiz" }));
+    expect(session.user).toMatchObject({ email: "ana.ruiz@example.com", name: "Ana Ruiz" });
     expect(await mockAuth.listConnectedAccounts(session.token)).toEqual(["google"]);
   });
 
