@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "expo-router/testing-library";
 
 import { api } from "@/data/api";
 import { AppError } from "@/data/errors";
-import { navigate, renderApp, resetApp, settle } from "@/test/router";
+import { navigate, renderApp, resetApp, routeTree, settle } from "@/test/router";
 
 const NOT_FOUND = "We couldn't find an order with that number and email. Check both and try again.";
 
@@ -93,5 +93,20 @@ describe("TrackScreen", () => {
 
     expect(screen).toHavePathname("/login");
     expect(screen).toHaveSearchParams({ next: "/account/orders" });
+  });
+
+  it("closes that sheet back onto this Track when the shopper picks 'track your order' instead", async () => {
+    const app = await renderApp();
+    await navigate("/track");
+    await fireEvent.changeText(a6().getByLabelText("Order number"), "0994");
+    await fireEvent.press(a6().getByText("Your orders"));
+    await settle();
+
+    await fireEvent.press(within(screen.getByTestId("screen-A1")).getByText("track your order"));
+    await settle();
+
+    expect(screen).toHavePathname("/track");
+    expect(routeTree(app)).toBe("(tabs){index},track");
+    expect(a6().getByLabelText("Order number")).toHaveDisplayValue("0994");
   });
 });

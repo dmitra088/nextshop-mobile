@@ -17,6 +17,7 @@ import { looksLikeEmail } from "./form-rules";
 import { LegalNote } from "./legal-note";
 import { PromptLink } from "./prompt-link";
 import { SheetIntro } from "./sheet-intro";
+import { useLeaveSignal } from "./use-leave-signal";
 
 export function RegisterScreen() {
   const theme = useTheme();
@@ -24,6 +25,7 @@ export function RegisterScreen() {
   const params = useLocalSearchParams<{ next?: string | string[] }>();
   const next = safeNext(firstParam(params.next), "/account");
   const register = useSession((state) => state.register);
+  const leaveSignal = useLeaveSignal();
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const [name, setName] = useState("");
@@ -43,7 +45,7 @@ export function RegisterScreen() {
     setError(undefined);
     setPending(true);
     try {
-      await register(name, email, password, { next });
+      await register(name, email, password, { next, signal: leaveSignal() });
     } catch (failure) {
       setPending(false);
       setError(toAppError(failure).message);

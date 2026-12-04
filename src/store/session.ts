@@ -19,7 +19,7 @@ export type SessionStatus = "unknown" | "signedOut" | "signedIn";
 
 export type SessionUser = User & { firstName: string };
 
-export type SignInOptions = { next?: NextRoute };
+export type SignInOptions = { next?: NextRoute; signal?: AbortSignal };
 
 export type SessionState = {
   status: SessionStatus;
@@ -118,17 +118,18 @@ async function linkSavedToAccount(email: string) {
   saved.linkAccount(email);
 }
 
-async function startSession(session: Session, provider: AuthProvider, next: NextRoute | undefined) {
+async function startSession(session: Session, provider: AuthProvider, options: SignInOptions = {}) {
   const user = toSessionUser(session.user);
   await writeStoredSession({ token: session.token, user: userRecord(session.user), provider });
   await linkSavedToAccount(user.email);
   generation += 1;
   credentials = { generation, token: session.token, provider };
+  const next = options.signal?.aborted ? undefined : options.next;
   useSession.setState({ status: "signedIn", user, pendingNext: nextRoute(next) });
 }
 
 const signIn = (authenticate: () => Promise<Session>, provider: AuthProvider, options?: SignInOptions) =>
-  asAppError(async () => startSession(await authenticate(), provider, options?.next));
+  asAppError(async () => startSession(await authenticate(), provider, options));
 
 async function googleSession() {
   if ((await googleSignInStatus()) !== "ready") {

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from "expo-router/testing-library";
 
+import { api } from "@/data/api";
 import type { NextRoute } from "@/lib/next";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
@@ -52,6 +53,7 @@ async function openSheet(next: NextRoute) {
 
 describe("sign-in sheet", () => {
   beforeEach(resetApp);
+  afterEach(() => jest.restoreAllMocks());
 
   it("opens from the cart gate with next and continues to shipping after sign-in", async () => {
     const app = await openCart();
@@ -112,6 +114,44 @@ describe("sign-in sheet", () => {
     expect(routeTree(app)).toBe("(tabs){cart}");
     expect(useCart.getState().lines).toEqual(BASKET);
     expect(useSession.getState()).toMatchObject({ status: "signedOut", pendingNext: undefined });
+  });
+
+  it("doesn't open checkout later when the sheet was closed while signing in", async () => {
+    const realSignIn = api.signInWithEmail.bind(api);
+    let release: () => void = () => undefined;
+    jest.spyOn(api, "signInWithEmail").mockImplementationOnce(
+      (email, password) =>
+        new Promise((resolve, reject) => {
+          release = () => {
+            realSignIn(email, password).then(resolve, reject);
+          };
+        })
+    );
+    const app = await openCart();
+    await pressCheckoutGate();
+    const a1 = within(visibleScreen("A1"));
+    await fireEvent.changeText(a1.getByLabelText("Email"), PRIYA.email);
+    await fireEvent.changeText(a1.getByLabelText("Password"), PRIYA_PASSWORD);
+    let pressing: Promise<void> = Promise.resolve();
+    await act(async () => {
+      pressing = fireEvent.press(a1.getByRole("button", { name: "Sign in" }));
+    });
+    expect(a1.getByRole("button", { name: "Signing in…" })).toBeOnTheScreen();
+
+    await fireEvent.press(a1.getByRole("button", { name: "Close and return to cart" }));
+    await settle();
+    expect(routeTree(app)).toBe("(tabs){cart}");
+
+    await act(async () => {
+      release();
+      await pressing;
+    });
+    await settle();
+
+    expect(useSession.getState()).toMatchObject({ status: "signedIn", pendingNext: undefined });
+    expect(screen).toHavePathname("/cart");
+    expect(routeTree(app)).toBe("(tabs){cart}");
+    expect(within(visibleScreen("B4")).getByRole("button", { name: "Proceed to checkout" })).toBeOnTheScreen();
   });
 
   it("stays on Saved after signing in from Saved, with the device list kept", async () => {

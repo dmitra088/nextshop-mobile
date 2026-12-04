@@ -23,6 +23,7 @@ import { SheetIntro } from "./sheet-intro";
 import { SocialSignIn, type SignInMethod, type SocialProvider } from "./social-sign-in";
 import { TrackParcelNote } from "./track-parcel-note";
 import { useFocusRequest } from "./use-focus-request";
+import { useLeaveSignal } from "./use-leave-signal";
 import { useSocialAvailability } from "./use-social-availability";
 
 type FieldErrors = { email?: string; password?: string };
@@ -50,6 +51,7 @@ export function SignInScreen() {
   const signInWithApple = useSession((state) => state.signInWithApple);
   const providers = useSocialAvailability();
   const requestFocus = useFocusRequest();
+  const leaveSignal = useLeaveSignal();
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState("");
@@ -85,8 +87,9 @@ export function SignInScreen() {
   async function continueWith(provider: SocialProvider) {
     if (busy) return;
     begin(provider);
+    const options = { next, signal: leaveSignal() };
     try {
-      await (provider === "apple" ? signInWithApple({ next }) : signInWithGoogle({ next }));
+      await (provider === "apple" ? signInWithApple(options) : signInWithGoogle(options));
     } catch (error) {
       fail(provider, error);
     }
@@ -106,7 +109,7 @@ export function SignInScreen() {
     }
     begin("email");
     try {
-      await signInWithEmail(email, password, { next });
+      await signInWithEmail(email, password, { next, signal: leaveSignal() });
     } catch (error) {
       fail("email", error);
     }
@@ -200,7 +203,7 @@ export function SignInScreen() {
         label="Create an account"
         onPress={() => router.push({ pathname: "/register", params: { next } })}
       />
-      <TrackParcelNote onTrack={() => router.replace("/track")} />
+      <TrackParcelNote onTrack={() => router.dismissTo("/track")} />
       <LegalNote lead="By continuing" />
     </AuthSheet>
   );

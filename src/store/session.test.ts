@@ -227,6 +227,21 @@ describe("signing in", () => {
     });
   });
 
+  it("still signs in, but drops next, when the sheet that asked was closed before the answer came", async () => {
+    const leaving = new AbortController();
+    jest.mocked(api.signInWithEmail).mockImplementation(async () => {
+      leaving.abort();
+      return session();
+    });
+
+    await useSession.getState().signInWithEmail("priya@example.com", "hunter22", {
+      next: "/checkout/shipping",
+      signal: leaving.signal,
+    });
+
+    expect(useSession.getState()).toMatchObject({ status: "signedIn", pendingNext: undefined });
+  });
+
   it("never keeps an unsafe next", async () => {
     jest.mocked(api.signInWithEmail).mockResolvedValue(session());
     await useSession.getState().signInWithEmail("priya@example.com", "hunter22", { next: "//evil.example" });

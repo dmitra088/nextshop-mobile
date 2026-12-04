@@ -202,7 +202,10 @@ describe("SignInScreen", () => {
 
     await press("A1", "button", "Sign in");
 
-    expect(signInWithEmail).toHaveBeenCalledWith(PRIYA.email, PRIYA_PASSWORD, { next: "/track" });
+    expect(signInWithEmail).toHaveBeenCalledWith(PRIYA.email, PRIYA_PASSWORD, {
+      next: "/track",
+      signal: expect.any(AbortSignal),
+    });
     expect(useSession.getState().status).toBe("signedIn");
     expect(screen).toHavePathname("/track");
     expect(screen.queryByTestId("screen-A1")).toBeNull();
