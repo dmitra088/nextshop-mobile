@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import Truck from "lucide-react-native/icons/truck";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -27,6 +27,7 @@ export function ShippingForm({ cart, initial }: ShippingFormProps) {
   const theme = useTheme();
   const router = useRouter();
   const setAddress = useCheckout((state) => state.setAddress);
+  const setAddressInput = useCheckout((state) => state.setAddressInput);
   const [values, setValues] = useState(initial);
   const [error, setError] = useState<string>();
   const { bottomOffset, onBarLayout } = useBottomBarOffset();
@@ -34,6 +35,10 @@ export function ShippingForm({ cart, initial }: ShippingFormProps) {
   const cityField = useRef<TextInputInstance>(null);
   const postcodeField = useRef<TextInputInstance>(null);
   const phoneField = useRef<TextInputInstance>(null);
+
+  useEffect(() => {
+    setAddressInput(values);
+  }, [values, setAddressInput]);
 
   const bind = (key: keyof Address) => ({
     value: values[key],

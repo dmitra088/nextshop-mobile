@@ -103,7 +103,7 @@ describe("ReviewScreen", () => {
     await waitFor(() => expect(screen).toHavePathname("/order/1002"));
     expect(routeTree(app)).toBe("(tabs){cart},order/[id]");
     expect(useCart.getState().lines).toEqual([]);
-    expect(useCheckout.getState().draft).toEqual({});
+    expect(useCheckout.getState()).toMatchObject({ draft: {}, addressInput: undefined });
     expect(await api.getOrder("priya@example.com", "1002")).toMatchObject({
       id: "1002",
       status: "processing",

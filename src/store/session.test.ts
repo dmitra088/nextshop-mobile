@@ -66,7 +66,7 @@ beforeEach(async () => {
   await Promise.all([useCart.persist.rehydrate(), useSaved.persist.rehydrate(), useCheckout.persist.rehydrate()]);
   useCart.setState({ lines: [] });
   useSaved.setState({ items: [], accountEmail: undefined });
-  useCheckout.setState({ draft: {} });
+  useCheckout.setState({ draft: {}, addressInput: undefined });
   await AsyncStorage.clear();
   jest.mocked(api.signOut).mockResolvedValue(undefined);
   jest.mocked(api.getSession).mockResolvedValue(session());
@@ -302,6 +302,9 @@ describe("signing out", () => {
     useCart.getState().add("1", "Matte black");
     useSaved.getState().toggle("6");
     useCheckout.getState().setPayment({ method: "upi" });
+    useCheckout
+      .getState()
+      .setAddressInput({ name: "Priya Nair", line1: "12 MG Road", city: "", postcode: "", phone: "" });
     const ended = jest.fn();
     const stopListening = onSessionEnd(ended);
 
@@ -312,7 +315,7 @@ describe("signing out", () => {
     expect(api.signOut).toHaveBeenCalledWith("token-1");
     expect(await storedSession()).toBeNull();
     expect(sessionToken()).toBeUndefined();
-    expect(useCheckout.getState().draft).toEqual({});
+    expect(useCheckout.getState()).toMatchObject({ draft: {}, addressInput: undefined });
     expect(useCart.getState().lines).toEqual([{ productId: "1", colour: "Matte black", qty: 1 }]);
     expect(useSaved.getState().items.map((item) => item.productId)).toEqual(["6"]);
     expect(useSaved.getState().accountEmail).toBeUndefined();

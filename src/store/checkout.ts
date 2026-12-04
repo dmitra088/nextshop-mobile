@@ -9,7 +9,9 @@ import { persistedField, STORE_VERSION, storeKey, validatedStorage } from "./per
 type PersistedCheckout = { draft: CheckoutDraft };
 
 export type CheckoutState = PersistedCheckout & {
+  addressInput?: Address;
   setAddress: (address: Address) => void;
+  setAddressInput: (input: Address) => void;
   setPayment: (payment: Payment) => void;
   clear: () => void;
 };
@@ -22,6 +24,7 @@ export const useCheckout = create<CheckoutState>()(
   persist(
     (set) => ({
       draft: {},
+      addressInput: undefined,
       setAddress: (address) => {
         const parsed = parseAddress(address);
         if (parsed) set((state) => ({ draft: { ...state.draft, address: parsed } }));
@@ -30,7 +33,8 @@ export const useCheckout = create<CheckoutState>()(
         const parsed = parsePayment(payment);
         if (parsed) set((state) => ({ draft: { ...state.draft, payment: parsed } }));
       },
-      clear: () => set({ draft: {} }),
+      setAddressInput: (input) => set({ addressInput: { ...input } }),
+      clear: () => set({ draft: {}, addressInput: undefined }),
     }),
     {
       name: storeKey("checkout"),

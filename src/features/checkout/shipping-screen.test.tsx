@@ -133,6 +133,28 @@ describe("ShippingScreen", () => {
     expect(screen).toHavePathname("/checkout/payment");
   });
 
+  it("keeps what the shopper typed when they leave checkout and come back", async () => {
+    const app = await openShippingForm();
+
+    await fireEvent.changeText(shipping().getByLabelText("Address"), "12 MG Road");
+    await fireEvent.changeText(shipping().getByLabelText("City"), "Mumbai");
+    await fireEvent.changeText(shipping().getByLabelText("Postcode"), "");
+    await fireEvent.press(screen.getByRole("button", { name: "Leave checkout, back to cart" }));
+    await settle();
+
+    expect(routeTree(app)).toBe("(tabs){cart}");
+
+    await fireEvent.press(within(visibleScreen("B4")).getByRole("button", { name: "Proceed to checkout" }));
+    await waitFor(() => expect(shipping().getByLabelText("Full name")).toBeOnTheScreen());
+
+    expect(shipping().getByLabelText("Full name")).toHaveDisplayValue("Priya Nair");
+    expect(shipping().getByLabelText("Address")).toHaveDisplayValue("12 MG Road");
+    expect(shipping().getByLabelText("City")).toHaveDisplayValue("Mumbai");
+    expect(shipping().getByLabelText("Postcode")).toHaveDisplayValue("");
+    expect(shipping().getByLabelText("Phone")).toHaveDisplayValue("+91 98450 01234");
+    expect(useCheckout.getState().draft.address).toBeUndefined();
+  });
+
   it("sends the shopper back to the cart while an item can't be ordered", async () => {
     changeProducts({ "1": { status: "archived" } });
     const app = await openShipping();

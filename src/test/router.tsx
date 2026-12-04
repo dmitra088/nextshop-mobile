@@ -35,7 +35,7 @@ export async function resetApp() {
   await expireSession();
   useSession.setState({ status: "unknown", user: undefined, pendingNext: undefined });
   useCart.setState({ lines: [] });
-  useCheckout.setState({ draft: {} });
+  useCheckout.setState({ draft: {}, addressInput: undefined });
   useSaved.setState({ items: [], accountEmail: undefined });
   useRecent.setState({ searches: [], viewed: [] });
   useSettings.setState({ appearance: "system" });
