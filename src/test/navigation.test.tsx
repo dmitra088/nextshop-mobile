@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, within } from "expo-router/testing-library";
 
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
@@ -137,6 +137,44 @@ describe("tabs", () => {
 
     expect(screen).toHavePathname("/saved");
     expect(router.canGoBack()).toBe(false);
+  });
+
+  it("opens a Home department on the Browse root even with the deals list open in Browse", async () => {
+    const app = await renderApp();
+    await settle();
+    await fireEvent.press(screen.getByRole("button", { name: "Shop today's deals" }));
+    await settle();
+    await fireEvent.press(screen.getByRole("tab", { name: "Home" }));
+    await settle();
+
+    await fireEvent.press(within(screen.getByTestId("home-departments")).getByRole("button", { name: "Beauty" }));
+    await settle();
+
+    expect(routeTree(app)).toBe("(tabs){index,browse{index}}");
+    expect(router.canGoBack()).toBe(false);
+    expect(within(visibleScreen("B2")).getByRole("button", { name: "Beauty" })).toBeSelected();
+
+    await fireEvent.press(screen.getByRole("tab", { name: "Browse" }));
+    await settle();
+
+    expect(within(visibleScreen("B2")).getByRole("button", { name: "Beauty" })).toBeSelected();
+  });
+
+  it.each([
+    ["Saved", "B3"],
+    ["Cart", "B4"],
+  ] as const)("goes back to the Browse root from the empty %s tab while a category is open", async (tab, code) => {
+    const app = await renderApp({ initialUrl: "/browse/electronics/audio" });
+    await settle();
+    await fireEvent.press(screen.getByRole("tab", { name: tab }));
+    await settle();
+
+    await fireEvent.press(within(visibleScreen(code)).getByRole("button", { name: "Browse departments" }));
+    await settle();
+
+    expect(routeTree(app)).toBe(`(tabs){browse{index},${tab.toLowerCase()}}`);
+    expect(router.canGoBack()).toBe(false);
+    expect(within(visibleScreen("B2")).getByRole("button", { name: "Electronics" })).toBeSelected();
   });
 
   it("counts saved items and cart units on the tab badges", async () => {

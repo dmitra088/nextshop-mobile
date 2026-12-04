@@ -4,9 +4,14 @@ import { useRequireAccount } from "@/hooks/use-require-account";
 import { useSession } from "@/store/session";
 
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
+const mockNavigation = { current: null };
 let mockSegments: string[] = ["(tabs)", "cart"];
 
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useSegments: () => mockSegments }));
+jest.mock("expo-router", () => ({
+  useRouter: () => mockRouter,
+  useSegments: () => mockSegments,
+  useNavigationContainerRef: () => mockNavigation,
+}));
 
 const priya = { id: "u1", name: "Priya Nair", email: "priya@example.com", firstName: "Priya" };
 

@@ -199,7 +199,7 @@ describe("category listing", () => {
       .mockImplementation((query, options) =>
         query.path?.[1] === "cameras" ? Promise.resolve(EMPTY_PAGE) : listProducts(query, options)
       );
-    await openApp("/browse/electronics/cameras");
+    const app = await openApp("/browse/electronics/cameras");
 
     expect(screen.getByText("No products match these filters.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
@@ -207,6 +207,7 @@ describe("category listing", () => {
     await press(screen.getByRole("button", { name: "Browse departments" }));
 
     expect(screen).toHavePathname("/browse");
+    expect(routeTree(app)).toBe("(tabs){browse{index}}");
   });
 
   it("shows the not-found state for an unknown path", async () => {

@@ -22,10 +22,13 @@ export const pathnameOf = (route: string) => route.split(/[?#]/, 1)[0] ?? route;
 
 const TAB_ROOTS = ["/browse", "/saved", "/cart", "/account"] as const;
 
-export function isTabPath(route: string) {
+export function tabOf(route: string) {
   const pathname = pathnameOf(route);
-  return pathname === "/" || TAB_ROOTS.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+  if (pathname === "/") return "index";
+  return TAB_ROOTS.find((root) => pathname === root || pathname.startsWith(`${root}/`))?.slice(1);
 }
+
+export const isTabPath = (route: string) => tabOf(route) !== undefined;
 
 const PROTECTED_ROUTES = [
   "/checkout",
