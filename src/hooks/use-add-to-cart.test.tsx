@@ -75,4 +75,16 @@ describe("useAddToCart", () => {
     await act(() => result.current(cable));
     expect(useToast.getState().current?.text).toBe(CART_FULL);
   });
+
+  it("refuses a product that can't be bought and says why", async () => {
+    const { result } = await renderHook(() => useAddToCart());
+
+    await act(() => result.current({ ...monitor, status: "archived" }));
+    expect(useToast.getState().current?.text).toBe("This product is no longer available.");
+    expect(useToast.getState().current?.href).toBeUndefined();
+
+    await act(() => result.current({ ...cable, stock: 0 }));
+    expect(useToast.getState().current?.text).toBe("Out of stock");
+    expect(useCart.getState().lines).toEqual([]);
+  });
 });

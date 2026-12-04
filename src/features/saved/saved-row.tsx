@@ -6,7 +6,7 @@ import { PriceText } from "@/components/price-text";
 import { ProductImage } from "@/components/product-image";
 import { SmallButton } from "@/components/small-button";
 import { Text } from "@/components/text";
-import { UNAVAILABLE_PRODUCT } from "@/domain/product";
+import { isBuyable, UNAVAILABLE_PRODUCT, unavailableLabel } from "@/domain/product";
 import type { Product } from "@/domain/types";
 import { useTheme } from "@/theme/use-theme";
 
@@ -65,7 +65,13 @@ export function SavedRow({ product, onOpen, onAddToCart, onRemove }: SavedRowPro
         </Pressable>
         <PriceText price={product.price} compareAt={product.compareAt} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2], marginTop: theme.space[2] }}>
-          <SmallButton label="Add to cart" accessibilityLabel={`Add ${product.name} to cart`} onPress={onAddToCart} />
+          {isBuyable(product) ? (
+            <SmallButton label="Add to cart" accessibilityLabel={`Add ${product.name} to cart`} onPress={onAddToCart} />
+          ) : (
+            <Text variant="footnote" font="medium" color="deal">
+              {unavailableLabel(product)}
+            </Text>
+          )}
           <HeartButton saved variant="plain" name={product.name} onPress={onRemove} style={{ marginLeft: "auto" }} />
         </View>
       </View>

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "expo-router/testing-library";
+import { act, fireEvent, screen, waitFor, within } from "expo-router/testing-library";
 
 import { api } from "@/data/api";
 import { AppError } from "@/data/errors";
@@ -6,6 +6,7 @@ import { DEMO_ADDRESS } from "@/data/mock/orders";
 import type { Address } from "@/domain/types";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
+import { changeProducts } from "@/test/catalog";
 import { navigate, renderApp, resetApp, routeTree, settle, signInLocally, visibleScreen } from "@/test/router";
 
 const shipping = () => within(visibleScreen("D1"));
@@ -130,6 +131,47 @@ describe("ShippingScreen", () => {
 
     expect(useCheckout.getState().draft.address).toEqual(DEMO_ADDRESS);
     expect(screen).toHavePathname("/checkout/payment");
+  });
+
+  it("sends the shopper back to the cart while an item can't be ordered", async () => {
+    changeProducts({ "1": { status: "archived" } });
+    const app = await openShipping();
+
+    expect(shipping().getByText("Some items can't be ordered right now. Remove them to check out.")).toBeOnTheScreen();
+    expect(shipping().queryByLabelText("Full name")).toBeNull();
+
+    await fireEvent.press(shipping().getByRole("button", { name: "Back to cart" }));
+    await settle();
+
+    expect(screen).toHavePathname("/cart");
+    expect(routeTree(app)).toBe("(tabs){cart}");
+  });
+
+  it("waits for a newly added item instead of calling the cart blocked", async () => {
+    await openShippingForm();
+    const getProducts = api.getProducts.bind(api);
+    let release: () => void = () => undefined;
+    jest.spyOn(api, "getProducts").mockImplementationOnce(
+      (ids, options) =>
+        new Promise((resolve, reject) => {
+          release = () => {
+            getProducts(ids, options).then(resolve, reject);
+          };
+        })
+    );
+
+    await act(async () => {
+      useCart.getState().add("3");
+    });
+
+    expect(shipping().getByLabelText("Loading your cart")).toBeOnTheScreen();
+    expect(shipping().queryByText("Some items can't be ordered right now. Remove them to check out.")).toBeNull();
+
+    await act(async () => release());
+
+    await waitFor(() =>
+      expect(shipping().getByRole("button", { name: "Order summary, 3 items, $783.00" })).toBeOnTheScreen()
+    );
   });
 
   it("shows a calm empty state that returns to the cart", async () => {

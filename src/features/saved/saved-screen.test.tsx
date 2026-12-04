@@ -5,6 +5,7 @@ import { AppError } from "@/data/errors";
 import { useCart } from "@/store/cart";
 import { useSaved } from "@/store/saved";
 import { useToast } from "@/store/toast";
+import { changeProducts } from "@/test/catalog";
 import { renderApp, resetApp, settle, signInLocally, visibleScreen } from "@/test/router";
 
 const MONITOR = "Studio Over-Ear Monitor, matte black";
@@ -130,6 +131,23 @@ describe("SavedScreen", () => {
 
     expect(useSaved.getState().items.map((item) => item.productId)).toEqual(["15"]);
     expect(saved.queryByText("This product is no longer available.")).toBeNull();
+  });
+
+  it("says why a sold-out or archived product can't be added, and keeps it removable", async () => {
+    saveDeviceList();
+    changeProducts({ "1": { status: "archived" }, "15": { stock: 0 } });
+    const saved = await openSaved();
+
+    expect(saved.getByRole("link", { name: MONITOR })).toBeOnTheScreen();
+    expect(saved.getByText("No longer available")).toBeOnTheScreen();
+    expect(saved.getByRole("link", { name: CABLE })).toBeOnTheScreen();
+    expect(saved.getByText("Out of stock")).toBeOnTheScreen();
+    expect(saved.queryByRole("button", { name: /^Add .* to cart$/ })).toBeNull();
+
+    await fireEvent.press(saved.getByRole("button", { name: `Remove ${MONITOR} from Saved` }));
+
+    expect(useSaved.getState().items.map((item) => item.productId)).toEqual(["15"]);
+    expect(useCart.getState().lines).toEqual([]);
   });
 
   it("offers a retry when the saved products fail to load", async () => {

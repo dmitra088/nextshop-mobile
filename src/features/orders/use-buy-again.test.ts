@@ -25,6 +25,24 @@ describe("buy again", () => {
     ).toBe(CART_FULL);
   });
 
+  it("says so when every item is no longer available, and names what still made it in", () => {
+    expect(buyAgainText([{ name: "Studio Over-Ear Monitor, matte black", outcome: "unavailable" }])).toBe(
+      "These items are no longer available."
+    );
+    expect(
+      buyAgainText([
+        { name: "Studio Over-Ear Monitor, matte black", outcome: "unavailable" },
+        { name: "Braided USB-C Cable, 2 m", outcome: "limit" },
+      ])
+    ).toBe(CART_LINE_LIMIT);
+    expect(
+      buyAgainText([
+        { name: "Braided USB-C Cable, 2 m", outcome: "added" },
+        { name: "Studio Over-Ear Monitor, matte black", outcome: "unavailable" },
+      ])
+    ).toBe("Braided USB-C Cable added to cart");
+  });
+
   it("keeps the ordered colour while the product has it, else takes its first colourway", () => {
     const product = { colours: [SLATE, BLACK] };
 

@@ -1,5 +1,5 @@
 import { MAX_QTY, type AddOutcome } from "@/domain/cart";
-import { defaultColour } from "@/domain/product";
+import { availability, defaultColour, isBuyable, OUT_OF_STOCK, UNAVAILABLE_PRODUCT } from "@/domain/product";
 import type { Product } from "@/domain/types";
 import { shortName } from "@/lib/format";
 import { useCart } from "@/store/cart";
@@ -17,10 +17,17 @@ function addedText(outcome: AddOutcome, product: Pick<Product, "name">) {
   return `${shortName(product.name)} added to cart`;
 }
 
+const refusedText = (product: Pick<Product, "status" | "stock">) =>
+  availability(product).kind === "archived" ? UNAVAILABLE_PRODUCT : OUT_OF_STOCK;
+
 export function useAddToCart() {
   const add = useCart((state) => state.add);
   const show = useToast((state) => state.show);
   return (product: Product, options: AddToCartOptions = {}) => {
+    if (!isBuyable(product)) {
+      show({ text: refusedText(product) });
+      return;
+    }
     const colour = product.colours.find((option) => option.name === options.colour)?.name ?? defaultColour(product);
     const outcome = add(product.id, colour, options.qty);
     show({ text: addedText(outcome, product), actionLabel: "View cart", href: "/cart" });

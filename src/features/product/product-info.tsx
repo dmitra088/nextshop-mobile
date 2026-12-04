@@ -11,7 +11,7 @@ import { SaleBadge } from "@/components/sale-badge";
 import { Swatch } from "@/components/swatch";
 import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
-import { discountPercent } from "@/domain/product";
+import { discountPercent, NO_LONGER_AVAILABLE } from "@/domain/product";
 import type { TrailNode } from "@/domain/taxonomy";
 import type { Colour, Product } from "@/domain/types";
 import { addDays, fmtWeekday } from "@/lib/format";
@@ -142,8 +142,6 @@ export function SoldBy({ brand }: { brand: string }) {
   );
 }
 
-const UNAVAILABLE_TITLE = "No longer available";
-
 type UnavailableNoticeProps = { shelf?: TrailNode; onOpenShelf: (slugs: string[]) => void };
 
 export function UnavailableNotice({ shelf, onOpenShelf }: UnavailableNoticeProps) {
@@ -161,7 +159,7 @@ export function UnavailableNotice({ shelf, onOpenShelf }: UnavailableNoticeProps
       }}
     >
       <Text font="semibold" accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20 }}>
-        {UNAVAILABLE_TITLE}
+        {NO_LONGER_AVAILABLE}
       </Text>
       <Text variant="callout" color="muted">
         {"This product can't be ordered any more."}

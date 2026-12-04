@@ -1,4 +1,4 @@
-import { clampQty, lineKey, priceCart, sameLine, totalsFor, unitCount } from "@/domain/cart";
+import { canCheckout, clampQty, lineKey, priceCart, sameLine, totalsFor, unitCount } from "@/domain/cart";
 import {
   cardLast4,
   firstIncompleteStep,
@@ -31,6 +31,7 @@ import {
   isOnSale,
   isProductId,
   itemNumber,
+  unavailableLabel,
 } from "@/domain/product";
 import type { Address, Order, Product } from "@/domain/types";
 
@@ -118,6 +119,8 @@ describe("product rules", () => {
     expect(isBuyable({ status: "active", stock: 1 })).toBe(true);
     expect(isBuyable({ status: "active", stock: 0 })).toBe(false);
     expect(isBuyable({ status: "archived", stock: 9 })).toBe(false);
+    expect(unavailableLabel({ status: "active", stock: 0 })).toBe("Out of stock");
+    expect(unavailableLabel({ status: "archived", stock: 9 })).toBe("No longer available");
   });
 });
 
@@ -156,7 +159,29 @@ describe("cart rules", () => {
     const priced = priceCart(lines, products);
     expect(priced).toMatchObject({ count: 2, subtotal: 266, tax: 21.28, total: 287.28 });
     expect(priced.lines.map((line) => line.lineTotal)).toEqual([248, 18]);
+    expect(priced.missing).toEqual([{ productId: "999", qty: 3 }]);
     expect(unitCount(lines)).toBe(5);
+    expect(canCheckout(priced)).toBe(false);
+    expect(canCheckout(priceCart(lines.slice(0, 2), products))).toBe(true);
+    expect(canCheckout(priceCart([], products))).toBe(false);
+  });
+
+  it("keeps archived and sold-out lines out of the totals and out of checkout", () => {
+    const products = new Map<string, Product>([
+      ["1", { ...monitor, status: "archived" }],
+      ["15", cable],
+      ["3", { ...cable, id: "3", stock: 0 }],
+    ]);
+    const lines = [
+      { productId: "1", colour: "Matte black", qty: 1 },
+      { productId: "15", qty: 2 },
+      { productId: "3", qty: 1 },
+    ];
+    const priced = priceCart(lines, products);
+    expect(priced).toMatchObject({ count: 2, subtotal: 36, tax: 2.88, total: 38.88, missing: [] });
+    expect(priced.lines.map((line) => line.productId)).toEqual(["15"]);
+    expect(priced.blocked.map((line) => line.productId)).toEqual(["1", "3"]);
+    expect(canCheckout(priced)).toBe(false);
   });
 });
 

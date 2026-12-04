@@ -5,7 +5,7 @@ import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
-import { CART_EMPTY } from "@/domain/cart";
+import { CART_BLOCKED, CART_EMPTY } from "@/domain/cart";
 
 import type { PricedCartFallback } from "./use-priced-cart";
 
@@ -19,7 +19,7 @@ export function CheckoutFallback({ state }: { state: PricedCartFallback }) {
   return (
     <EmptyState
       icon={ShoppingBag}
-      message={CART_EMPTY}
+      message={state.status === "blocked" ? CART_BLOCKED : CART_EMPTY}
       actions={<Button label="Back to cart" onPress={() => router.dismissTo("/cart")} />}
     />
   );

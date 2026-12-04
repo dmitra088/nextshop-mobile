@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { roundMoney } from "@/lib/format";
 
-import { PRODUCT_ID } from "./product";
+import { isBuyable, PRODUCT_ID } from "./product";
 import type { CartLine, Product, SavedItem } from "./types";
 
 export const MIN_QTY = 1;
@@ -12,11 +12,13 @@ export const MAX_CART_LINES = 50;
 
 export const CART_EMPTY = "Your cart is empty.";
 
+export const CART_BLOCKED = "Some items can't be ordered right now. Remove them to check out.";
+
 export type Totals = { subtotal: number; tax: number; total: number };
 
 export type PricedLine = CartLine & { product: Product; lineTotal: number };
 
-export type PricedCart = Totals & { lines: PricedLine[]; count: number };
+export type PricedCart = Totals & { lines: PricedLine[]; blocked: PricedLine[]; missing: CartLine[]; count: number };
 
 export const clampQty = (value: unknown) => Math.min(MAX_QTY, Math.max(MIN_QTY, Math.floor(Number(value)) || MIN_QTY));
 
@@ -35,12 +37,18 @@ export function priceCart(lines: readonly CartLine[], products: ReadonlyMap<stri
     const product = products.get(line.productId);
     return product ? [{ ...line, product, lineTotal: roundMoney(product.price * line.qty) }] : [];
   });
+  const orderable = priced.filter((line) => isBuyable(line.product));
   return {
-    lines: priced,
-    count: priced.reduce((sum, line) => sum + line.qty, 0),
-    ...totalsFor(priced.reduce((sum, line) => sum + line.lineTotal, 0)),
+    lines: orderable,
+    blocked: priced.filter((line) => !isBuyable(line.product)),
+    missing: lines.filter((line) => !products.has(line.productId)),
+    count: orderable.reduce((sum, line) => sum + line.qty, 0),
+    ...totalsFor(orderable.reduce((sum, line) => sum + line.lineTotal, 0)),
   };
 }
+
+export const canCheckout = (cart: Pick<PricedCart, "lines" | "blocked" | "missing">) =>
+  cart.lines.length > 0 && cart.blocked.length === 0 && cart.missing.length === 0;
 
 export const unitCount = (lines: readonly CartLine[]) => lines.reduce((sum, line) => sum + line.qty, 0);
 

@@ -2,6 +2,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 
 import { Button } from "@/components/button";
 import { Text } from "@/components/text";
+import { CART_BLOCKED } from "@/domain/cart";
 import { useTheme } from "@/theme/use-theme";
 
 const CHECKOUT_COPY = {
@@ -17,12 +18,13 @@ const CHECKOUT_COPY = {
 
 type CheckoutFooterProps = {
   signedIn: boolean;
+  blocked: boolean;
   disabled: boolean;
   onCheckout: () => void;
   onHeight: (height: number) => void;
 };
 
-export function CheckoutFooter({ signedIn, disabled, onCheckout, onHeight }: CheckoutFooterProps) {
+export function CheckoutFooter({ signedIn, blocked, disabled, onCheckout, onHeight }: CheckoutFooterProps) {
   const theme = useTheme();
   const copy = signedIn ? CHECKOUT_COPY.signedIn : CHECKOUT_COPY.signedOut;
   const measure = (event: LayoutChangeEvent) => onHeight(Math.ceil(event.nativeEvent.layout.height));
@@ -40,9 +42,9 @@ export function CheckoutFooter({ signedIn, disabled, onCheckout, onHeight }: Che
         backgroundColor: theme.c.card,
       }}
     >
-      <Button label={copy.label} disabled={disabled} onPress={onCheckout} />
-      <Text variant="footnote" color="subtle" style={{ textAlign: "center" }}>
-        {copy.note}
+      <Button label={copy.label} disabled={disabled || blocked} onPress={onCheckout} />
+      <Text variant="footnote" color={blocked ? "deal" : "subtle"} style={{ textAlign: "center" }}>
+        {blocked ? CART_BLOCKED : copy.note}
       </Text>
     </View>
   );

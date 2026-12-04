@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { HeartButton } from "@/components/heart-button";
+import { OUT_OF_STOCK } from "@/domain/product";
 import type { Product } from "@/domain/types";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { useToggleSaved } from "@/hooks/use-toggle-saved";
@@ -11,8 +12,6 @@ import { size, space } from "@/theme/tokens";
 import { useTheme } from "@/theme/use-theme";
 
 export const BUY_BAR_HEIGHT = size.control + space[3] * 2;
-
-const OUT_OF_STOCK_LABEL = "Out of stock";
 
 const addToCartLabel = (product: Pick<Product, "price">) => `Add to cart · ${money(product.price)}`;
 
@@ -39,7 +38,7 @@ export function BuyBar({ product, colour, soldOut }: BuyBarProps) {
     >
       <HeartButton variant="bar" saved={isSaved(product.id)} name={product.name} onPress={() => toggle(product)} />
       <Button
-        label={soldOut ? OUT_OF_STOCK_LABEL : addToCartLabel(product)}
+        label={soldOut ? OUT_OF_STOCK : addToCartLabel(product)}
         disabled={soldOut}
         onPress={() => addToCart(product, { colour })}
         style={{ flex: 1 }}

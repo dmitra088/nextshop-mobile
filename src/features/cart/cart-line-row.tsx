@@ -7,7 +7,7 @@ import { SmallButton } from "@/components/small-button";
 import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
 import type { PricedLine } from "@/domain/cart";
-import { UNAVAILABLE_PRODUCT } from "@/domain/product";
+import { UNAVAILABLE_PRODUCT, unavailableLabel } from "@/domain/product";
 import { money, shortName } from "@/lib/format";
 import { useTheme } from "@/theme/use-theme";
 
@@ -87,6 +87,56 @@ export function CartLineRow({ line, onOpen, onQtyChange, onRemove, onSaveForLate
             style={{ paddingHorizontal: theme.space[1] }}
           />
         </View>
+      </View>
+    </View>
+  );
+}
+
+type BlockedCartLineProps = { line: PricedLine; onOpen: () => void; onRemove: () => void };
+
+export function BlockedCartLine({ line, onOpen, onRemove }: BlockedCartLineProps) {
+  const theme = useTheme();
+  const rowStyle = useRowStyle();
+  const { product } = line;
+  const nameSlop = Math.max(0, (theme.size.hitTarget - NAME_LINE_HEIGHT) / 2);
+
+  return (
+    <View style={rowStyle}>
+      <Pressable
+        onPress={onOpen}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={({ pressed }) => pressed && { opacity: 0.85 }}
+      >
+        <ProductImage imageUrl={product.imageUrl} size={THUMB} radius={theme.radius.button} />
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0, gap: theme.space[1] }}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={product.name}
+          onPress={onOpen}
+          hitSlop={{ top: nameSlop, bottom: nameSlop }}
+          style={({ pressed }) => [{ alignSelf: "flex-start" }, pressed && { opacity: 0.6 }]}
+        >
+          <Text variant="cardName" font="medium" color="muted" numberOfLines={2}>
+            {product.name}
+          </Text>
+        </Pressable>
+        {line.colour ? (
+          <Text variant="footnote" color="muted">
+            {line.colour}
+          </Text>
+        ) : null}
+        <Text variant="footnote" font="medium" color="deal">
+          {unavailableLabel(product)}
+        </Text>
+        <SmallButton
+          label="Remove"
+          accessibilityLabel={`Remove ${shortName(product.name)} from cart`}
+          onPress={onRemove}
+          style={{ alignSelf: "flex-start", marginTop: theme.space[2] }}
+        />
       </View>
     </View>
   );

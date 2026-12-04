@@ -22,6 +22,10 @@ export const LOW_STOCK_MAX = 5;
 
 export const UNAVAILABLE_PRODUCT = "This product is no longer available.";
 
+export const NO_LONGER_AVAILABLE = "No longer available";
+
+export const OUT_OF_STOCK = "Out of stock";
+
 export type Availability =
   { kind: "available" } | { kind: "low_stock"; left: number } | { kind: "sold_out" } | { kind: "archived" };
 
@@ -36,3 +40,6 @@ export const isBuyable = (product: Pick<Product, "status" | "stock">) => {
   const { kind } = availability(product);
   return kind === "available" || kind === "low_stock";
 };
+
+export const unavailableLabel = (product: Pick<Product, "status" | "stock">) =>
+  availability(product).kind === "archived" ? NO_LONGER_AVAILABLE : OUT_OF_STOCK;

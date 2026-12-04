@@ -4,6 +4,7 @@ import { ORDER_NOT_FOUND } from "@/domain/orders";
 import { useCart } from "@/store/cart";
 import { useToast } from "@/store/toast";
 import { palette } from "@/theme/tokens";
+import { changeProducts } from "@/test/catalog";
 import { renderApp, resetApp, settle, signInLocally, visibleScreen } from "@/test/router";
 
 type RenderedNode = { type: unknown; props: { title?: unknown }; children?: unknown };
@@ -28,6 +29,7 @@ async function openOrder(id: string) {
 
 describe("E3 Order detail", () => {
   beforeEach(resetApp);
+  afterEach(() => jest.restoreAllMocks());
 
   it("shows an order in transit", async () => {
     const order = await openOrder("0994");
@@ -88,6 +90,26 @@ describe("E3 Order detail", () => {
       { productId: "15", qty: 1 },
     ]);
     expect(useToast.getState().current?.text).toBe("Braided USB-C Cable added to cart");
+  });
+
+  it("buys again only what can still be bought", async () => {
+    changeProducts({ "1": { status: "archived" } });
+    const order = await openOrder("1001");
+
+    await fireEvent.press(order.getByRole("button", { name: "Buy again" }));
+
+    expect(useCart.getState().lines).toEqual([{ productId: "15", qty: 1 }]);
+    expect(useToast.getState().current?.text).toBe("Braided USB-C Cable added to cart");
+  });
+
+  it("says so when nothing in the order can be bought again", async () => {
+    changeProducts({ "1": { status: "archived" }, "15": { stock: 0 } });
+    const order = await openOrder("1001");
+
+    await fireEvent.press(order.getByRole("button", { name: "Buy again" }));
+
+    expect(useCart.getState().lines).toEqual([]);
+    expect(useToast.getState().current?.text).toBe("These items are no longer available.");
   });
 
   it("accepts an order number with a leading #", async () => {

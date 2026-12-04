@@ -1,10 +1,11 @@
 import { useProductsByIds } from "@/data/queries/catalog";
-import { priceCart, type PricedCart } from "@/domain/cart";
+import { canCheckout, priceCart, type PricedCart } from "@/domain/cart";
 import { useCart } from "@/store/cart";
 
 type PricedCartState =
   | { status: "ready"; cart: PricedCart }
   | { status: "empty" }
+  | { status: "blocked" }
   | { status: "loading" }
   | { status: "error"; message: string; retrying: boolean; retry: () => void };
 
@@ -26,6 +27,7 @@ export function usePricedCart(): PricedCartState {
       },
     };
   }
+  if (products.isPlaceholderData) return { status: "loading" };
   const cart = priceCart(lines, new Map(products.data.map((product) => [product.id, product])));
-  return cart.lines.length > 0 ? { status: "ready", cart } : { status: "empty" };
+  return canCheckout(cart) ? { status: "ready", cart } : { status: "blocked" };
 }

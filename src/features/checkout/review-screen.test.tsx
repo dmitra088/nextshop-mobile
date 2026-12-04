@@ -6,6 +6,7 @@ import { DEMO_ADDRESS } from "@/data/mock/orders";
 import type { Order } from "@/domain/types";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
+import { changeProducts } from "@/test/catalog";
 import { goBack, navigate, renderApp, resetApp, routeTree, settle, signInLocally, visibleScreen } from "@/test/router";
 
 const PLACE_ORDER = "Place order · $287.28";
@@ -172,6 +173,17 @@ describe("ReviewScreen", () => {
 
     expect(screen).toHavePathname("/checkout/payment");
     expect(routeTree(app)).toBe("(tabs){cart},checkout{shipping,payment}");
+  });
+
+  it("won't place an order while an item can't be ordered", async () => {
+    changeProducts({ "15": { stock: 0 } });
+    const place = jest.spyOn(api, "placeOrder");
+    await renderApp({ initialUrl: "/cart" });
+    await navigate("/checkout/review");
+
+    expect(review().getByText("Some items can't be ordered right now. Remove them to check out.")).toBeOnTheScreen();
+    expect(review().queryByRole("button", { name: /^Place order/ })).toBeNull();
+    expect(place).not.toHaveBeenCalled();
   });
 
   it("shows a calm empty state when the cart is empty", async () => {

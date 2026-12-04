@@ -22,7 +22,7 @@ import { selectIsSignedIn, useSession } from "@/store/session";
 import { useToast } from "@/store/toast";
 import { useTheme } from "@/theme/use-theme";
 
-import { CartLineRow, UnavailableCartLine } from "./cart-line-row";
+import { BlockedCartLine, CartLineRow, UnavailableCartLine } from "./cart-line-row";
 import { CheckoutFooter } from "./checkout-footer";
 
 const MOVED_TO_SAVED = "Moved to Saved";
@@ -50,8 +50,12 @@ export function CartScreen() {
   const settled = loaded && !products.isPlaceholderData;
   const cart = priceCart(lines, new Map((products.data ?? []).map((product) => [product.id, product])));
   const pricedByKey = new Map(cart.lines.map((line) => [lineKey(line), line]));
+  const blockedByKey = new Map(cart.blocked.map((line) => [lineKey(line), line]));
+  const blocked = cart.blocked.length > 0 || (settled && cart.missing.length > 0);
   const showFooter = loaded && lines.length > 0;
   useToastOffset(showFooter ? footerHeight : 0);
+
+  const openProduct = (id: string) => router.push({ pathname: "/products/[id]", params: { id } });
 
   const saveForLater = (line: PricedLine) => {
     save(line.productId);
@@ -94,10 +98,20 @@ export function CartScreen() {
             return (
               <CartLineRow
                 line={line}
-                onOpen={() => router.push({ pathname: "/products/[id]", params: { id: line.productId } })}
+                onOpen={() => openProduct(line.productId)}
                 onQtyChange={(qty) => setQty(line.productId, line.colour, qty)}
                 onRemove={() => removeLine(line.productId, line.colour)}
                 onSaveForLater={() => saveForLater(line)}
+              />
+            );
+          }
+          const unorderable = blockedByKey.get(lineKey(item));
+          if (unorderable) {
+            return (
+              <BlockedCartLine
+                line={unorderable}
+                onOpen={() => openProduct(unorderable.productId)}
+                onRemove={() => removeLine(unorderable.productId, unorderable.colour)}
               />
             );
           }
@@ -121,6 +135,7 @@ export function CartScreen() {
       {showFooter ? (
         <CheckoutFooter
           signedIn={isSignedIn}
+          blocked={blocked}
           disabled={cart.lines.length === 0}
           onCheckout={() => requireAccount("/checkout/shipping")}
           onHeight={setFooterHeight}

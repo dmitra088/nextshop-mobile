@@ -5,10 +5,12 @@ import { AppError } from "@/data/errors";
 import { useCart } from "@/store/cart";
 import { useSaved } from "@/store/saved";
 import { useToast } from "@/store/toast";
+import { changeProducts } from "@/test/catalog";
 import { renderApp, resetApp, settle, signInLocally, visibleScreen } from "@/test/router";
 
 const MONITOR = "Studio Over-Ear Monitor, matte black";
 const CABLE = "Braided USB-C Cable, 2 m";
+const BLOCKED = "Some items can't be ordered right now. Remove them to check out.";
 
 function fillBasket1001() {
   useCart.setState({
@@ -171,12 +173,51 @@ describe("CartScreen", () => {
     expect(cart.getByText("This product is no longer available.")).toBeOnTheScreen();
     expect(cart.getByLabelText("Subtotal, $18.00")).toBeOnTheScreen();
     expect(cart.getByLabelText("Total, $19.44")).toBeOnTheScreen();
+    expect(cart.getByRole("button", { name: "Sign in to check out" })).toBeDisabled();
+    expect(cart.getByText(BLOCKED)).toBeOnTheScreen();
 
     await fireEvent.press(cart.getByRole("button", { name: "Remove unavailable product from cart" }));
     await settle();
 
     expect(useCart.getState().lines).toEqual([{ productId: "15", qty: 1 }]);
     expect(cart.queryByText("This product is no longer available.")).toBeNull();
+    expect(cart.getByRole("button", { name: "Sign in to check out" })).toBeEnabled();
+    expect(cart.queryByText(BLOCKED)).toBeNull();
+  });
+
+  it("keeps archived and sold-out lines out of the totals and checkout until they're removed", async () => {
+    useCart.setState({
+      lines: [
+        { productId: "1", colour: "Matte black", qty: 1 },
+        { productId: "15", qty: 1 },
+        { productId: "3", qty: 1 },
+      ],
+    });
+    signInLocally();
+    changeProducts({ "1": { status: "archived" }, "15": { stock: 0 } });
+    const cart = await openCart();
+
+    expect(cart.getByRole("link", { name: MONITOR })).toBeOnTheScreen();
+    expect(cart.getByText("Matte black")).toBeOnTheScreen();
+    expect(cart.getByText("No longer available")).toBeOnTheScreen();
+    expect(cart.getByRole("link", { name: CABLE })).toBeOnTheScreen();
+    expect(cart.getByText("Out of stock")).toBeOnTheScreen();
+    expect(cart.getByLabelText("Subtotal, $459.00")).toBeOnTheScreen();
+    expect(cart.getByLabelText("Total, $495.72")).toBeOnTheScreen();
+    expect(cart.getByRole("button", { name: "Proceed to checkout" })).toBeDisabled();
+    expect(cart.getByText(BLOCKED)).toBeOnTheScreen();
+
+    await fireEvent.press(cart.getByRole("button", { name: "Proceed to checkout" }));
+    await settle();
+    expect(screen).toHavePathname("/cart");
+
+    await fireEvent.press(cart.getByRole("button", { name: "Remove Studio Over-Ear Monitor from cart" }));
+    await fireEvent.press(cart.getByRole("button", { name: "Remove Braided USB-C Cable from cart" }));
+    await settle();
+
+    expect(useCart.getState().lines).toEqual([{ productId: "3", qty: 1 }]);
+    expect(cart.getByRole("button", { name: "Proceed to checkout" })).toBeEnabled();
+    expect(cart.queryByText(BLOCKED)).toBeNull();
   });
 
   it("offers a retry when the cart's products fail to load", async () => {
