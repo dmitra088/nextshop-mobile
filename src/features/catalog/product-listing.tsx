@@ -11,6 +11,7 @@ import {
   activeFilterCount,
   emptyFilters,
   filtersToQuery,
+  sameFilters,
   SORT_OPTIONS,
   type CatalogFilters,
 } from "@/domain/catalog-query";
@@ -114,7 +115,9 @@ export function ProductListing({
         filters={filters}
         types={typeOptions}
         showDeals={dealsFacet}
-        onApply={(next) => onChange({ sort, filters: next })}
+        onApply={(next) => {
+          if (!sameFilters(next, filters)) onChange({ sort, filters: next });
+        }}
         onClose={closeSheet}
       />
       <OptionSheet

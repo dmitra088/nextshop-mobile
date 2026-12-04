@@ -116,6 +116,24 @@ describe("category listing", () => {
     expect(filtered.getByText("4 products")).toBeOnTheScreen();
   });
 
+  it("stays on the same listing when Apply changes nothing", async () => {
+    const app = await openApp("/browse/electronics/audio?filters=type:headphones,type:speakers");
+
+    await press(screen.getByRole("button", { name: "Filter, 2 active" }));
+    await press(within(screen.getByTestId("filter-sheet")).getByRole("button", { name: "Apply" }));
+
+    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug]}}");
+
+    await press(screen.getByRole("button", { name: "Filter, 2 active" }));
+    const sheet = within(screen.getByTestId("filter-sheet"));
+    await press(sheet.getByRole("checkbox", { name: /^Headphones, / }));
+    await press(sheet.getByRole("checkbox", { name: /^Headphones, / }));
+    await press(sheet.getByRole("button", { name: "Apply" }));
+
+    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug]}}");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ filters: "type:headphones,type:speakers" }));
+  });
+
   it("offers Deals in the filter sheet and clears the draft", async () => {
     await openApp("/browse/electronics?filters=deals,rating:4");
 

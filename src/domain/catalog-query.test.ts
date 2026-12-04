@@ -10,6 +10,7 @@ import {
   matchesQuery,
   parseSort,
   runCatalogQuery,
+  sameFilters,
   SORT_OPTIONS,
   sortLabel,
 } from "@/domain/catalog-query";
@@ -77,6 +78,15 @@ describe("filters codec", () => {
       deals: true,
     });
     expect(decodeFilters(["deals", "type:speakers"])).toEqual({ types: ["speakers"], deals: true });
+  });
+
+  it("treats filters as the same whatever order the types were ticked in", () => {
+    const filters = { types: ["headphones", "speakers"], max: 200, deals: false };
+    expect(sameFilters(filters, { types: ["speakers", "headphones"], max: 200, deals: false })).toBe(true);
+    expect(sameFilters(emptyFilters(), { types: [], min: 0, deals: false })).toBe(true);
+    expect(sameFilters(filters, { ...filters, types: ["headphones"] })).toBe(false);
+    expect(sameFilters(filters, { ...filters, max: 150 })).toBe(false);
+    expect(sameFilters(filters, { ...filters, deals: true })).toBe(false);
   });
 
   it("counts active filters and maps them to a query", () => {

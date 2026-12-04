@@ -71,6 +71,10 @@ export function encodeFilters(filters: CatalogFilters): string {
   return tokens.join(",");
 }
 
+const canonicalFilters = (filters: CatalogFilters) => encodeFilters({ ...filters, types: [...filters.types].sort() });
+
+export const sameFilters = (a: CatalogFilters, b: CatalogFilters) => canonicalFilters(a) === canonicalFilters(b);
+
 export function decodeFilters(raw: unknown): CatalogFilters {
   const filters = emptyFilters();
   const value = Array.isArray(raw) ? raw.filter((part) => typeof part === "string").join(",") : raw;
