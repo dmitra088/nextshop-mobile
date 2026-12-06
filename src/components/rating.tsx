@@ -26,7 +26,7 @@ export function Rating({ rating, reviews, variant = "compact", onPress, accessib
     variant === "full" ? (
       <Text color="muted" style={FULL_TEXT}>
         {`${stars(rating)} ${oneDecimal(rating)} · `}
-        <Text color="muted" style={[FULL_TEXT, { textDecorationLine: "underline" }]}>
+        <Text color="muted" decoration="underline" style={FULL_TEXT}>
           {pluralize(reviews, "review")}
         </Text>
       </Text>

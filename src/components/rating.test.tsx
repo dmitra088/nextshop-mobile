@@ -12,6 +12,13 @@ describe("Rating", () => {
     expect(screen.getByLabelText("Rated 4.4 out of 5, 1,284 reviews")).toBeOnTheScreen();
   });
 
+  it("underlines only the review count in the full variant", async () => {
+    await renderWithTheme(<Rating rating={4.4} reviews={1284} variant="full" />);
+
+    expect(screen.getByText("★★★★☆ 4.4 · 1,284 reviews")).not.toHaveStyle({ textDecorationLine: "underline" });
+    expect(screen.getByText("1,284 reviews")).toHaveStyle({ textDecorationLine: "underline" });
+  });
+
   it("links the full variant to the reviews", async () => {
     const onPress = jest.fn();
     await renderWithTheme(<Rating rating={4.6} reviews={1} variant="full" onPress={onPress} />);

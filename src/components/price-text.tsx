@@ -47,7 +47,7 @@ export function PriceText({ price, compareAt, size = "card", trailing, accessibl
     >
       <Text style={priceStyle}>{money(price)}</Text>
       {compareAt !== undefined && compareAt > price ? (
-        <Text color="subtle" style={[COMPARE_STYLE[size], { textDecorationLine: "line-through" }]}>
+        <Text color="subtle" decoration="line-through" style={COMPARE_STYLE[size]}>
           {money(compareAt)}
         </Text>
       ) : null}

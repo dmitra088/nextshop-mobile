@@ -82,7 +82,7 @@ export function Toast({ visible, text, actionLabel, onAction, bottom = 16, testI
           hitSlop={{ top: theme.space[3], bottom: theme.space[3], left: theme.space[2], right: theme.space[2] }}
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Text color="onInk" font="semibold" style={{ fontSize: 14, lineHeight: 20, textDecorationLine: "underline" }}>
+          <Text color="onInk" font="semibold" decoration="underline" style={{ fontSize: 14, lineHeight: 20 }}>
             {content.actionLabel}
           </Text>
         </Pressable>
