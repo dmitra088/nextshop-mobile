@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { LayoutChangeEvent } from "react-native";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { Animated, type LayoutChangeEvent } from "react-native";
+import { useKeyboardAnimation } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Banner } from "@/components/banner";
@@ -16,6 +16,22 @@ type CheckoutBottomBarProps = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
+export function translateYAboveKeyboard(keyboardHeight: number, bottomInset: number) {
+  return Math.min(0, bottomInset - keyboardHeight);
+}
+
+function useTranslateYAboveKeyboard(bottomInset: number) {
+  const keyboard = useKeyboardAnimation();
+  const keyboardHeight = Animated.multiply(keyboard.height, -1);
+  const startOfRise = [bottomInset, bottomInset + 1];
+  return keyboardHeight.interpolate({
+    inputRange: startOfRise,
+    outputRange: startOfRise.map((height) => translateYAboveKeyboard(height, bottomInset)),
+    extrapolateLeft: "clamp",
+    extrapolateRight: "extend",
+  });
+}
+
 export function CheckoutBottomBar({
   label,
   onPress,
@@ -26,10 +42,11 @@ export function CheckoutBottomBar({
 }: CheckoutBottomBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const translateY = useTranslateYAboveKeyboard(insets.bottom);
 
   return (
-    <KeyboardStickyView
-      offset={{ opened: insets.bottom }}
+    <Animated.View
+      testID="checkout-bottom-bar"
       onLayout={onLayout}
       style={{
         gap: theme.space[2.5],
@@ -39,11 +56,12 @@ export function CheckoutBottomBar({
         borderTopWidth: 1,
         borderTopColor: theme.c.line2,
         backgroundColor: theme.c.card,
+        transform: [{ translateY }],
       }}
     >
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button label={label} onPress={onPress} loading={loading} loadingLabel={loadingLabel} />
-    </KeyboardStickyView>
+    </Animated.View>
   );
 }
 
