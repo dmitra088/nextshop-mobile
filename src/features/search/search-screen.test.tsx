@@ -1,7 +1,8 @@
+import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import { useRecent } from "@/store/recent";
-import { navigate, renderApp, resetApp, routeTree, settle } from "@/test/router";
+import { goBack, navigate, renderApp, resetApp, routeTree, settle } from "@/test/router";
 
 async function openSearch(initialUrl = "/search") {
   const app = await renderApp({ initialUrl });
@@ -134,6 +135,23 @@ describe("search", () => {
     expect(screen.getByRole("button", { name: "Refine within Electronics" })).toBeSelected();
     expect(screen.getByText("2 results")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /^Compact Wireless Printer/ })).toBeNull();
+  });
+
+  it("shows and refines results in place, so one back press leaves search", async () => {
+    const app = await renderApp({ initialUrl: "/" });
+    await navigate("/search");
+    await type("wireless");
+    await fireEvent(screen.getByLabelText("Search products"), "submitEditing");
+    await settle();
+    await press(screen.getByRole("button", { name: "Refine within Electronics" }));
+
+    expect(screen.getByText("2 results")).toBeOnTheScreen();
+    expect(routeTree(app)).toBe("(tabs){index},search");
+
+    await goBack();
+
+    expect(screen).toHavePathname("/");
+    expect(router.canGoBack()).toBe(false);
   });
 
   it("leaves the refine chip out when the results don't lean on one department", async () => {

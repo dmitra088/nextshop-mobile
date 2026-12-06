@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { act, fireEvent, screen, within } from "expo-router/testing-library";
+import { DeviceEventEmitter, Platform } from "react-native";
 
+import type { Product } from "@/domain/types";
 import { useCart } from "@/store/cart";
 import { useCheckout } from "@/store/checkout";
 import { useSaved } from "@/store/saved";
@@ -47,6 +49,21 @@ const CHECKOUT_LINKS = [
   ["/checkout/review", { address: ADDRESS }, "D2"],
   ["/checkout/payment", { address: ADDRESS, payment: { method: "upi" } }, "D3"],
 ] as const;
+
+const BROWSE_LISTING = "(tabs){browse{index,[...slug]}}";
+
+async function press(element: Parameters<typeof fireEvent.press>[0]) {
+  await fireEvent.press(element);
+  await settle();
+}
+
+async function pressBack() {
+  await act(() => {
+    if (Platform.OS === "android") DeviceEventEmitter.emit("hardwareBackPress");
+    else router.back();
+  });
+  await settle();
+}
 
 describe("app shell", () => {
   beforeEach(resetApp);
@@ -175,6 +192,44 @@ describe("tabs", () => {
     expect(routeTree(app)).toBe(`(tabs){browse{index},${tab.toLowerCase()}}`);
     expect(router.canGoBack()).toBe(false);
     expect(within(visibleScreen("B2")).getByRole("button", { name: "Electronics" })).toBeSelected();
+  });
+
+  it("leaves a category in one back press after its chip, filter and sort changes", async () => {
+    const app = await renderApp({ initialUrl: "/browse" });
+    await settle();
+    await press(within(visibleScreen("B2")).getByRole("button", { name: "Audio" }));
+    expect(routeTree(app)).toBe(BROWSE_LISTING);
+
+    await press(within(visibleScreen("C2")).getByRole("button", { name: "Headphones" }));
+    expect(routeTree(app)).toBe(BROWSE_LISTING);
+
+    await press(within(visibleScreen("C2")).getByRole("button", { name: "Filter" }));
+    const filters = within(screen.getByTestId("filter-sheet"));
+    await press(filters.getByRole("radio", { name: "4 stars & up" }));
+    await fireEvent.changeText(filters.getByLabelText("Max price"), "300");
+    await press(filters.getByRole("button", { name: "Apply" }));
+    expect(routeTree(app)).toBe(BROWSE_LISTING);
+
+    await press(within(visibleScreen("C2")).getByRole("button", { name: "Sort, Most relevant" }));
+    await press(within(screen.getByTestId("sort-sheet")).getByRole("radio", { name: "Price: low to high" }));
+    expect(routeTree(app)).toBe(BROWSE_LISTING);
+
+    expect(screen).toHavePathname("/browse/electronics/audio/headphones");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ sort: "price-asc", filters: "rating:4,max:300" }));
+    const listing = within(visibleScreen("C2"));
+    expect(listing.getByText("5 products")).toBeOnTheScreen();
+    expect(listing.getByTestId("product-grid").props.data.map((product: Product) => product.price)).toEqual([
+      64, 89, 129, 179, 248,
+    ]);
+    expect(router.canGoBack()).toBe(true);
+
+    await pressBack();
+
+    expect(screen).toHavePathname("/browse");
+    expect(visibleScreen("B2")).toBeOnTheScreen();
+    expect(screen.queryByTestId("screen-C2")).toBeNull();
+    expect(routeTree(app)).toBe("(tabs){browse{index}}");
+    expect(router.canGoBack()).toBe(false);
   });
 
   it("counts saved items and cart units on the tab badges", async () => {

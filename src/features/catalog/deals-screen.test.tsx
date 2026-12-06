@@ -1,10 +1,13 @@
+import { router } from "expo-router";
 import { fireEvent, screen, within } from "expo-router/testing-library";
 
 import { MOCK_PRODUCTS } from "@/data/mock/catalog";
 import { pluralize } from "@/lib/format";
-import { goBack, renderApp, resetApp, settle } from "@/test/router";
+import { goBack, renderApp, resetApp, routeTree, settle, visibleScreen } from "@/test/router";
 
 const DEALS = MOCK_PRODUCTS.filter((product) => product.compareAt !== undefined);
+
+const DEALS_ONLY = "(tabs){browse{index,deals}}";
 
 async function openDeals(initialUrl = "/browse/deals") {
   const app = await renderApp({ initialUrl });
@@ -51,11 +54,6 @@ describe("deals listing", () => {
     const cheapest = DEALS.filter((product) => product.price >= 100);
     expect(screen.getByText(pluralize(cheapest.length, "product"))).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Filter, 1 active" })).toBeOnTheScreen();
-
-    await goBack();
-
-    expect(screen).toHavePathname("/browse/deals");
-    expect(screen.getByText(pluralize(DEALS.length, "product"))).toBeOnTheScreen();
   });
 
   it("sorts deals through the sort sheet", async () => {
@@ -67,5 +65,32 @@ describe("deals listing", () => {
     expect(screen).toHaveSearchParams({ sort: "price-desc" });
     const first = screen.getByTestId("product-grid").props.data[0];
     expect(first).toMatchObject({ name: "14-inch Ultralight Laptop" });
+  });
+
+  it("filters and sorts in place, so one back press leaves the deals", async () => {
+    const app = await openDeals();
+    expect(routeTree(app)).toBe(DEALS_ONLY);
+
+    await press(screen.getByRole("button", { name: "Filter" }));
+    const sheet = within(screen.getByTestId("filter-sheet"));
+    await fireEvent.changeText(sheet.getByLabelText("Min price"), "100");
+    await press(sheet.getByRole("button", { name: "Apply" }));
+
+    expect(routeTree(app)).toBe(DEALS_ONLY);
+
+    await press(screen.getByRole("button", { name: "Sort, Most relevant" }));
+    await press(within(screen.getByTestId("sort-sheet")).getByRole("radio", { name: "Price: high to low" }));
+
+    expect(routeTree(app)).toBe(DEALS_ONLY);
+    expect(screen).toHaveSearchParams({ filters: "min:100", sort: "price-desc" });
+    const cheapest = DEALS.filter((product) => product.price >= 100);
+    expect(screen.getByText(pluralize(cheapest.length, "product"))).toBeOnTheScreen();
+    expect(screen.getByTestId("product-grid").props.data[0]).toMatchObject({ name: "14-inch Ultralight Laptop" });
+
+    await goBack();
+
+    expect(screen).toHavePathname("/browse");
+    expect(visibleScreen("B2")).toBeOnTheScreen();
+    expect(router.canGoBack()).toBe(false);
   });
 });

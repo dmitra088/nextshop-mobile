@@ -16,7 +16,7 @@ export function DealsScreen() {
   const router = useRouter();
   const filters = { ...decodeFilters(params.filters), deals: false };
 
-  const change = (next: ListingState) => router.push({ pathname: "/browse/deals", params: listingParams(next) });
+  const change = (next: ListingState) => router.setParams<"/browse/deals">(listingParams(next));
 
   return (
     <ProductListing

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 
 import { ErrorState } from "@/components/error-state";
@@ -13,7 +13,7 @@ import { categoryChips, type CategoryChip } from "./category-chips";
 import { ChipRow } from "./chip-row";
 import { ListingHeaderActions } from "./header-actions";
 import { ProductListing } from "./product-listing";
-import { listingParams, sameSlugs, toSlugs, type ListingState } from "./route-params";
+import { listingParams, toSlugs, type ListingState } from "./route-params";
 import { NotFoundState, StateScroll } from "./screen-state";
 
 const SCREEN_ID = "screen-C2";
@@ -81,25 +81,16 @@ type CategoryListingProps = {
 
 function CategoryListing({ departments, resolved, slugs, sort, filters }: CategoryListingProps) {
   const router = useRouter();
-  const navigation = useNavigation();
   const typeFacet = resolved.category && !resolved.subcategory ? resolved.category.subcategories : [];
 
-  const change = (next: ListingState) =>
-    router.push({ pathname: "/browse/[...slug]", params: { slug: slugs, ...listingParams(next) } });
+  const change = (next: ListingState) => router.setParams<"/browse/[...slug]">(listingParams(next));
 
-  const goUp = (parent: string[]) => {
-    const state = navigation.getState();
-    const previous = state ? state.routes[state.index - 1] : undefined;
-    const params = previous?.params;
-    const previousSlugs = params && "slug" in params ? toSlugs(params.slug) : [];
-    if (sameSlugs(previousSlugs, parent)) router.back();
-    else router.replace({ pathname: "/browse/[...slug]", params: { slug: parent } });
-  };
+  const select = (slug: string[]) =>
+    router.setParams<"/browse/[...slug]">({ slug, ...listingParams({ sort, filters: { ...filters, types: [] } }) });
 
   const move = (chip: CategoryChip) => {
-    if (chip.move === "down") router.push({ pathname: "/browse/[...slug]", params: { slug: chip.slugs } });
-    else if (chip.move === "across") router.replace({ pathname: "/browse/[...slug]", params: { slug: chip.slugs } });
-    else if (chip.move === "up") goUp(chip.slugs);
+    if (chip.move === "open") router.push({ pathname: "/browse/[...slug]", params: { slug: chip.slugs } });
+    else if (chip.move === "select") select(chip.slugs);
   };
 
   const chips = categoryChips(departments, slugs).map((chip) => ({

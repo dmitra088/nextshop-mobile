@@ -1,6 +1,8 @@
+import { router } from "expo-router";
 import { act, fireEvent, screen, within } from "expo-router/testing-library";
 
 import { api } from "@/data/api";
+import type { Product } from "@/domain/types";
 import { useCart } from "@/store/cart";
 import { useSaved } from "@/store/saved";
 import { useToast } from "@/store/toast";
@@ -8,12 +10,27 @@ import { goBack, renderApp, resetApp, routeTree, settle } from "@/test/router";
 
 const EMPTY_PAGE = { items: [], total: 0, page: 1, pageCount: 1, typeCounts: {} };
 
+const ONE_LISTING = "(tabs){browse{index,[...slug]}}";
+
+const CHEAP_WELL_RATED_HEADPHONES = [
+  "Sport Clip Earphone, sweatproof",
+  "Everyday Wireless Earbuds, 2nd gen",
+  "Compact On-Ear, four colourways",
+  "Wired Studio Headphone, coiled cable",
+  "Studio Over-Ear Monitor, matte black",
+];
+
 function latestScreen() {
   const screens = screen.getAllByTestId("screen-C2");
   const last = screens[screens.length - 1];
   if (!last) throw new Error("No category screen is mounted");
   return within(last);
 }
+
+const productNames = () =>
+  latestScreen()
+    .getByTestId("product-grid")
+    .props.data.map((product: Product) => product.name);
 
 async function openApp(initialUrl: string) {
   const app = await renderApp({ initialUrl });
@@ -62,43 +79,121 @@ describe("category listing", () => {
     expect(headphones.getByRole("button", { name: "All" })).not.toBeSelected();
   });
 
-  it("moves across siblings in place and back up to the parent from a subcategory", async () => {
+  it("picks subcategory chips in place, so one back press leaves the category", async () => {
     const app = await openApp("/browse/electronics/audio");
 
-    await press(screen.getByRole("button", { name: "Headphones" }));
+    await press(latestScreen().getByRole("button", { name: "Headphones" }));
+
+    expect(screen).toHavePathname("/browse/electronics/audio/headphones");
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("header", { name: "Headphones" })).toBeOnTheScreen();
+    expect(latestScreen().getByText("8 products")).toBeOnTheScreen();
+    expect(latestScreen().getByRole("button", { name: "Headphones" })).toBeSelected();
+
     await press(latestScreen().getByRole("button", { name: "Speakers" }));
 
     expect(screen).toHavePathname("/browse/electronics/audio/speakers");
-    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug],[...slug]}}");
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("header", { name: "Speakers" })).toBeOnTheScreen();
+    expect(latestScreen().getByText("3 products")).toBeOnTheScreen();
 
     await press(latestScreen().getByRole("button", { name: "All" }));
 
     expect(screen).toHavePathname("/browse/electronics/audio");
-    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug]}}");
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("header", { name: "Audio" })).toBeOnTheScreen();
+    expect(latestScreen().getByRole("button", { name: "All" })).toBeSelected();
+
+    await goBack();
+
+    expect(screen).toHavePathname("/browse");
+    expect(router.canGoBack()).toBe(false);
   });
 
-  it("keeps the sort in the route so back undoes it", async () => {
-    await openApp("/browse/electronics/audio");
+  it("opens a category that has its own chips as a new screen and picks leaf categories in place", async () => {
+    const app = await openApp("/browse/electronics");
+
+    await press(latestScreen().getByRole("button", { name: "Cameras" }));
+
+    expect(screen).toHavePathname("/browse/electronics/cameras");
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("button", { name: "Cameras" })).toBeSelected();
+    expect(latestScreen().getByText("2 products")).toBeOnTheScreen();
+
+    await press(latestScreen().getByRole("button", { name: "Audio" }));
+
+    expect(screen).toHavePathname("/browse/electronics/audio");
+    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug],[...slug]}}");
+
+    await press(latestScreen().getByRole("button", { name: "Headphones" }));
+
+    expect(routeTree(app)).toBe("(tabs){browse{index,[...slug],[...slug]}}");
+
+    await goBack();
+
+    expect(screen).toHavePathname("/browse/electronics/cameras");
+    expect(latestScreen().getByRole("header", { name: "Cameras" })).toBeOnTheScreen();
+  });
+
+  it("keeps the sort and filters but drops the type facet when a chip changes the listing", async () => {
+    const app = await openApp("/browse/electronics/audio?sort=price-asc&filters=rating:4,max:300,type:speakers");
+
+    expect(latestScreen().getByRole("button", { name: "Filter, 3 active" })).toBeOnTheScreen();
+    expect(productNames()).toEqual(["Smart Speaker Mini", "Portable Waterproof Speaker"]);
+
+    await press(latestScreen().getByRole("button", { name: "Headphones" }));
+
+    expect(screen).toHavePathname("/browse/electronics/audio/headphones");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ sort: "price-asc", filters: "rating:4,max:300" }));
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("button", { name: "Filter, 2 active" })).toBeOnTheScreen();
+    expect(latestScreen().getByRole("button", { name: "Sort, Price: low to high" })).toBeOnTheScreen();
+    expect(productNames()).toEqual(CHEAP_WELL_RATED_HEADPHONES);
+  });
+
+  it.each([
+    "/browse/electronics/audio/headphones?sort=price-asc&filters=rating:4,max:300",
+    "/c/electronics/audio/headphones?sort=price-asc&filters=rating:4,max:300",
+  ])("opens %s with its sort and filters", async (initialUrl) => {
+    const app = await openApp(initialUrl);
+
+    expect(screen).toHavePathname("/browse/electronics/audio/headphones");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ sort: "price-asc", filters: "rating:4,max:300" }));
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("header", { name: "Headphones" })).toBeOnTheScreen();
+    expect(latestScreen().getByText("5 products")).toBeOnTheScreen();
+    expect(latestScreen().getByRole("button", { name: "Filter, 2 active" })).toBeOnTheScreen();
+    expect(latestScreen().getByRole("button", { name: "Sort, Price: low to high" })).toBeOnTheScreen();
+    expect(productNames()).toEqual(CHEAP_WELL_RATED_HEADPHONES);
+  });
+
+  it("changes the sort in place, so back leaves the listing", async () => {
+    const app = await openApp("/browse/electronics/audio");
 
     await press(screen.getByRole("button", { name: "Sort, Most relevant" }));
     expect(screen.getByRole("radio", { name: "Most relevant" })).toBeChecked();
     await press(screen.getByRole("radio", { name: "Price: low to high" }));
 
     expect(screen).toHaveSearchParams(expect.objectContaining({ sort: "price-asc" }));
+    expect(routeTree(app)).toBe(ONE_LISTING);
     expect(latestScreen().getByRole("button", { name: "Sort, Price: low to high" })).toBeOnTheScreen();
-    const names = latestScreen()
-      .getAllByRole("button", { name: /Rated/ })
-      .map((card) => card.props.accessibilityLabel);
-    expect(names[0]).toMatch(/^Smart Speaker Mini/);
+    expect(productNames()[0]).toBe("Smart Speaker Mini");
+
+    await press(latestScreen().getByRole("button", { name: "Sort, Price: low to high" }));
+    await press(screen.getByRole("radio", { name: "Most relevant" }));
+
+    expect(app.getSearchParams().sort).toBeUndefined();
+    expect(routeTree(app)).toBe(ONE_LISTING);
+    expect(latestScreen().getByRole("button", { name: "Sort, Most relevant" })).toBeOnTheScreen();
 
     await goBack();
 
-    expect(screen).toHavePathname("/browse/electronics/audio");
-    expect(screen.getByRole("button", { name: "Sort, Most relevant" })).toBeOnTheScreen();
+    expect(screen).toHavePathname("/browse");
+    expect(router.canGoBack()).toBe(false);
   });
 
-  it("applies the filter sheet to the route's filters", async () => {
-    await openApp("/browse/electronics/audio");
+  it("applies the filter sheet in place", async () => {
+    const app = await openApp("/browse/electronics/audio");
 
     await press(screen.getByRole("button", { name: "Filter" }));
     const sheet = within(screen.getByTestId("filter-sheet"));
@@ -111,6 +206,7 @@ describe("category listing", () => {
     await press(sheet.getByRole("button", { name: "Apply" }));
 
     expect(screen).toHaveSearchParams(expect.objectContaining({ filters: "rating:4,max:200,type:headphones" }));
+    expect(routeTree(app)).toBe(ONE_LISTING);
     const filtered = latestScreen();
     expect(filtered.getByRole("button", { name: "Filter, 3 active" })).toBeOnTheScreen();
     expect(filtered.getByText("4 products")).toBeOnTheScreen();
@@ -135,7 +231,7 @@ describe("category listing", () => {
   });
 
   it("offers Deals in the filter sheet and clears the draft", async () => {
-    await openApp("/browse/electronics?filters=deals,rating:4");
+    const app = await openApp("/browse/electronics?filters=deals,rating:4");
 
     expect(screen.getByRole("button", { name: "Filter, 2 active" })).toBeOnTheScreen();
     await press(screen.getByRole("button", { name: "Filter, 2 active" }));
@@ -147,6 +243,7 @@ describe("category listing", () => {
     expect(sheet.getByRole("checkbox", { name: "Deals only" })).not.toBeChecked();
     await press(sheet.getByRole("button", { name: "Apply" }));
 
+    expect(app.getSearchParams().filters).toBeUndefined();
     expect(latestScreen().getByRole("button", { name: "Filter" })).toBeOnTheScreen();
     expect(latestScreen().getByText("26 products")).toBeOnTheScreen();
   });
@@ -194,8 +291,8 @@ describe("category listing", () => {
     expect(screen.getByText("26 products")).toBeOnTheScreen();
   });
 
-  it("says when nothing matches and clears the filters", async () => {
-    await openApp("/browse/electronics/audio?filters=rating:5");
+  it("says when nothing matches and clears the filters in place", async () => {
+    const app = await openApp("/browse/electronics/audio?filters=rating:5");
 
     expect(screen.getByText("No products match these filters.")).toBeOnTheScreen();
     expect(
@@ -207,6 +304,8 @@ describe("category listing", () => {
     await press(screen.getByRole("button", { name: "Clear all filters" }));
 
     expect(screen).toHavePathname("/browse/electronics/audio");
+    expect(app.getSearchParams().filters).toBeUndefined();
+    expect(routeTree(app)).toBe(ONE_LISTING);
     expect(latestScreen().getByText("14 products")).toBeOnTheScreen();
   });
 
