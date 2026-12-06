@@ -26,6 +26,7 @@ const COMPARE_STYLE: Record<PriceSize, TextStyle> = {
 
 export function PriceText({ price, compareAt, size = "card", trailing, accessible = true, style }: PriceTextProps) {
   const theme = useTheme();
+  const gap = size === "product" ? theme.space[2.5] : theme.space[1.5];
   const priceStyle: TextStyle =
     size === "product"
       ? theme.type.price
@@ -35,23 +36,20 @@ export function PriceText({ price, compareAt, size = "card", trailing, accessibl
     <View
       accessible={accessible}
       accessibilityLabel={accessible ? priceLabel(price, compareAt) : undefined}
-      style={[
-        {
-          flexDirection: "row",
-          alignItems: "baseline",
-          flexWrap: "wrap",
-          gap: size === "product" ? theme.space[2.5] : theme.space[1.5],
-        },
-        style,
-      ]}
+      style={[{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap }, style]}
     >
-      <Text style={priceStyle}>{money(price)}</Text>
-      {compareAt !== undefined && compareAt > price ? (
-        <Text color="subtle" decoration="line-through" style={COMPARE_STYLE[size]}>
-          {money(compareAt)}
-        </Text>
-      ) : null}
-      {trailing}
+      <View
+        testID="price-text-prices"
+        style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", flexShrink: 1, gap }}
+      >
+        <Text style={priceStyle}>{money(price)}</Text>
+        {compareAt !== undefined && compareAt > price ? (
+          <Text color="subtle" decoration="line-through" style={COMPARE_STYLE[size]}>
+            {money(compareAt)}
+          </Text>
+        ) : null}
+      </View>
+      {trailing ? <View style={{ alignSelf: "flex-end" }}>{trailing}</View> : null}
     </View>
   );
 }
