@@ -69,6 +69,11 @@ npx expo run:ios          # macOS only
 
 After the first build, `npm start` serves the JavaScript to the installed app.
 
+On Windows, the Ninja that comes with the Android SDK's CMake 3.22.1 can't open paths longer than 260 characters, and
+native modules go past that from a deeply nested folder. When prebuild runs on Windows, `app.config.ts` sets Expo's
+`expo.android.cmakeObjectPathMax` Gradle property to 250, so CMake shortens long object file paths and the Android build
+also works from a nested folder such as the NextShop workspace's `mobile/`.
+
 **Mock mode** is the default (no `.env`). Sign in with any email and a password of 4+ characters (`wrong` shows the
 error state); creating an account needs 8+. Track order `1001` or `0994` with `priya@example.com`.
 

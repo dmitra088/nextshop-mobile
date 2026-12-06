@@ -1,6 +1,19 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { withGradleProperties, type ConfigPlugin } from "expo/config-plugins";
 
 const GOOGLE_CLIENT_SUFFIX = ".apps.googleusercontent.com";
+
+const CMAKE_OBJECT_PATH_MAX = { key: "expo.android.cmakeObjectPathMax", value: "250" };
+
+const withWindowsCmakePaths: ConfigPlugin = (config) =>
+  withGradleProperties(config, (gradle) => {
+    if (process.platform !== "win32") return gradle;
+    gradle.modResults = [
+      ...gradle.modResults.filter((item) => item.type !== "property" || item.key !== CMAKE_OBJECT_PATH_MAX.key),
+      { type: "property", ...CMAKE_OBJECT_PATH_MAX },
+    ];
+    return gradle;
+  });
 
 function googleIosUrlScheme(clientId: string | undefined) {
   if (!clientId?.endsWith(GOOGLE_CLIENT_SUFFIX)) return undefined;
@@ -10,7 +23,7 @@ function googleIosUrlScheme(clientId: string | undefined) {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const iosUrlScheme = googleIosUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
 
-  return {
+  return withWindowsCmakePaths({
     ...config,
     name: "NextShop",
     slug: "nextshop",
@@ -57,5 +70,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       typedRoutes: true,
       reactCompiler: true,
     },
-  };
+  });
 };
