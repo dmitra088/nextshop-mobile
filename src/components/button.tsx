@@ -45,14 +45,15 @@ export function Button({
   const primary = variant === "primary";
   const small = size === "small";
   const text = loading ? (loadingLabel ?? label) : label;
+  const blocked = disabled || loading;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? text}
       accessibilityHint={accessibilityHint}
-      accessibilityState={loading ? { busy: true, disabled: true } : { disabled }}
-      disabled={disabled || loading}
+      accessibilityState={{ busy: loading, disabled: blocked }}
+      disabled={blocked}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [

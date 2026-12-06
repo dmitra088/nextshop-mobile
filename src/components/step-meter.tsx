@@ -127,7 +127,7 @@ function StepItem({ label, step, current, onStepPress }: StepItemProps) {
     <View
       accessible
       accessibilityLabel={`${label}, step ${step} of ${STEPS.length}`}
-      accessibilityState={active ? { selected: true } : undefined}
+      accessibilityState={{ selected: active }}
       style={row}
     >
       {dot}

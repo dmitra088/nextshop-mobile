@@ -29,6 +29,28 @@ describe("Button", () => {
     expect(onPress).not.toHaveBeenCalled();
   });
 
+  it("turns busy off once loading ends", async () => {
+    const { rerender } = await renderWithTheme(
+      <Button label="Sign in" loadingLabel="Signing in…" loading onPress={jest.fn()} />
+    );
+
+    await rerender(<Button label="Sign in" loadingLabel="Signing in…" loading={false} onPress={jest.fn()} />);
+
+    const button = screen.getByRole("button", { name: "Sign in" });
+    expect(button).not.toBeBusy();
+    expect(button).toBeEnabled();
+    expect(button).toHaveProp("accessibilityState", expect.objectContaining({ busy: false, disabled: false }));
+  });
+
+  it("states busy and disabled as false while idle", async () => {
+    await renderWithTheme(<Button label="Save changes" onPress={jest.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Save changes" })).toHaveProp(
+      "accessibilityState",
+      expect.objectContaining({ busy: false, disabled: false })
+    );
+  });
+
   it("does not fire when disabled", async () => {
     const onPress = jest.fn();
     await renderWithTheme(<Button label="Review order" variant="secondary" disabled onPress={onPress} />);

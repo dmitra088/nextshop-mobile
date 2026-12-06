@@ -25,6 +25,21 @@ describe("StepMeter", () => {
     expect(screen.getByRole("button", { name: "Back to Payment" })).toBeOnTheScreen();
   });
 
+  it("unselects the step it leaves when checkout steps back", async () => {
+    const { rerender } = await renderWithTheme(<StepMeter current={2} onStepPress={jest.fn()} />);
+
+    await rerender(<StepMeter current={1} onStepPress={jest.fn()} />);
+
+    const shipping = screen.getByLabelText("Shipping, step 1 of 3");
+    const payment = screen.getByLabelText("Payment, step 2 of 3");
+    const review = screen.getByLabelText("Review, step 3 of 3");
+    expect(shipping).toBeSelected();
+    expect(payment).not.toBeSelected();
+    expect(shipping).toHaveProp("accessibilityState", { selected: true });
+    expect(payment).toHaveProp("accessibilityState", { selected: false });
+    expect(review).toHaveProp("accessibilityState", { selected: false });
+  });
+
   it("has nothing pressable on the first step", async () => {
     await renderWithTheme(<StepMeter current={1} onStepPress={jest.fn()} />);
 
