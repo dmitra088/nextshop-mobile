@@ -1,5 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
+import { size } from "@/theme/tokens";
 import { renderWithTheme } from "@/test/render";
 
 import { QuantityStepper } from "./quantity-stepper";
@@ -7,6 +9,26 @@ import { QuantityStepper } from "./quantity-stepper";
 const NAME = "Studio Over-Ear Monitor";
 
 describe("QuantityStepper", () => {
+  it.each([
+    [1, `Remove ${NAME}`],
+    [3, `Decrease quantity of ${NAME}`],
+    [3, `Increase quantity of ${NAME}`],
+  ] as const)("gives the %d-quantity %s button real 44 dp bounds", async (qty, label) => {
+    await renderWithTheme(<QuantityStepper qty={qty} name={NAME} onChange={jest.fn()} onRemove={jest.fn()} />);
+
+    const button = screen.getByRole("button", { name: label });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: size.hitTarget, height: size.hitTarget });
+    expect(button.props.hitSlop).toBeUndefined();
+  });
+
+  it("draws its outline over the buttons without taking their touches", async () => {
+    await renderWithTheme(<QuantityStepper qty={3} name={NAME} onChange={jest.fn()} onRemove={jest.fn()} />);
+
+    const outline = screen.getByTestId("quantity-stepper-outline");
+    expect(outline).toHaveStyle({ position: "absolute", pointerEvents: "none", borderWidth: 1 });
+    expect(outline.parent?.children.at(-1)).toBe(outline);
+  });
+
   it("turns the minus button into remove at the minimum", async () => {
     const onChange = jest.fn();
     const onRemove = jest.fn();

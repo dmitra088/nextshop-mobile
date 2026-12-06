@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react-native";
 import Minus from "lucide-react-native/icons/minus";
 import Plus from "lucide-react-native/icons/plus";
 import Trash2 from "lucide-react-native/icons/trash-2";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { MAX_QTY, MIN_QTY, clampQty } from "@/domain/cart";
 import { useTheme } from "@/theme/use-theme";
@@ -31,9 +31,6 @@ export function QuantityStepper({ qty, name, onChange, onRemove, style }: Quanti
           alignItems: "center",
           alignSelf: "flex-start",
           height: theme.size.hitTarget,
-          borderWidth: 1,
-          borderColor: theme.c.line3,
-          borderRadius: theme.radius.button,
         },
         style,
       ]}
@@ -56,6 +53,13 @@ export function QuantityStepper({ qty, name, onChange, onRemove, style }: Quanti
         disabled={atMax}
         onPress={() => onChange(clampQty(qty + 1))}
       />
+      <View
+        testID="quantity-stepper-outline"
+        style={[
+          StyleSheet.absoluteFill,
+          { pointerEvents: "none", borderWidth: 1, borderColor: theme.c.line3, borderRadius: theme.radius.button },
+        ]}
+      />
     </View>
   );
 }
@@ -73,7 +77,7 @@ function StepperButton({ icon, label, onPress, disabled = false }: StepperButton
       onPress={onPress}
       style={({ pressed }) => ({
         width: theme.size.hitTarget,
-        height: theme.size.hitTarget - 2,
+        height: theme.size.hitTarget,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: theme.radius.button,
