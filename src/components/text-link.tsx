@@ -1,6 +1,6 @@
-import { Pressable, Text as NativeText, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 
-import type { ColorName } from "@/theme/tokens";
+import type { ColorName, fonts, TypeVariant } from "@/theme/tokens";
 import { useTheme } from "@/theme/use-theme";
 
 import { Text } from "./text";
@@ -14,7 +14,6 @@ type TextLinkProps = {
   weight?: "regular" | "medium" | "semibold";
   color?: ColorName;
   underline?: boolean;
-  inline?: boolean;
   accessibilityRole?: "link" | "button";
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -32,7 +31,6 @@ export function TextLink({
   weight = "medium",
   color = "accent",
   underline = true,
-  inline = false,
   accessibilityRole = "link",
   accessibilityLabel,
   accessibilityHint,
@@ -41,24 +39,6 @@ export function TextLink({
   testID,
 }: TextLinkProps) {
   const theme = useTheme();
-  const decoration: TextStyle = underline ? { textDecorationLine: "underline" } : {};
-
-  if (inline) {
-    return (
-      <NativeText
-        accessibilityRole={accessibilityRole}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        onPress={onPress}
-        suppressHighlighting
-        testID={testID}
-        style={[{ color: theme.c[color], fontFamily: theme.fonts[weight] }, decoration, textStyle]}
-      >
-        {label}
-      </NativeText>
-    );
-  }
-
   const lineHeight = LINE_HEIGHTS[size];
   const slop = Math.max(0, (theme.size.hitTarget - lineHeight) / 2);
 
@@ -72,9 +52,67 @@ export function TextLink({
       testID={testID}
       style={({ pressed }) => [pressed && { opacity: 0.6 }, style]}
     >
-      <Text color={color} font={weight} style={[{ fontSize: size, lineHeight }, decoration, textStyle]}>
+      <Text
+        color={color}
+        font={weight}
+        decoration={underline ? "underline" : undefined}
+        style={[{ fontSize: size, lineHeight }, textStyle]}
+      >
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+export type LinkedTextPart =
+  string | { text: string; font?: keyof typeof fonts; color?: ColorName } | { link: string; onPress: () => void };
+
+type LinkedTextProps = {
+  parts: readonly LinkedTextPart[];
+  variant?: TypeVariant;
+  size?: { fontSize: number; lineHeight: number };
+  color?: ColorName;
+  linkColor?: ColorName;
+  linkWeight?: "regular" | "medium" | "semibold";
+  align?: "left" | "center";
+};
+
+export function LinkedText({
+  parts,
+  variant = "body",
+  size,
+  color = "ink",
+  linkColor = "accent",
+  linkWeight = "medium",
+  align = "left",
+}: LinkedTextProps) {
+  return (
+    <Text variant={variant} color={color} style={[size, { textAlign: align }]}>
+      {parts.map((part, index) => {
+        if (typeof part === "string") return part;
+        if ("text" in part) {
+          return (
+            <Text key={index} variant={variant} color={part.color ?? color} font={part.font} style={size}>
+              {part.text}
+            </Text>
+          );
+        }
+        return (
+          <Text
+            key={index}
+            variant={variant}
+            color={linkColor}
+            font={linkWeight}
+            decoration="underline"
+            accessibilityRole="link"
+            onPress={part.onPress}
+            suppressHighlighting
+            style={size}
+          >
+            {part.link}
+          </Text>
+        );
+      })}
+    </Text>
   );
 }

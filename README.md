@@ -40,7 +40,8 @@ do in the web zones.
 - **The session stays on the device.** The session token lives only in the Keychain / Keystore (expo-secure-store) and
   is restored before the splash screen hides; a 401 signs you out cleanly.
 - **Light and dark, accessible.** It follows the system or an in-app Appearance setting, and every control has a
-  screen-reader label and state, a 44 dp target, capped Dynamic Type and Reduce Motion support.
+  screen-reader label and state, a 44 dp target (a link inside a sentence keeps the height of its line, as WCAG
+  allows), capped Dynamic Type and Reduce Motion support.
 - **Tested on both platforms.** More than 1,500 Jest tests run under the iOS and Android presets, including the spec's
   acceptance checklist driven end to end through the router.
 

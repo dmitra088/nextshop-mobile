@@ -8,7 +8,7 @@ import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
-import { TextLink } from "@/components/text-link";
+import { LinkedText } from "@/components/text-link";
 import { useTrackOrder } from "@/data/queries/orders";
 import { statusLabel } from "@/domain/orders";
 import type { Order } from "@/domain/types";
@@ -97,11 +97,15 @@ export function TrackScreen() {
             {track.error.message}
           </Banner>
         ) : null}
-        <Text color="muted" style={{ fontSize: 13.5, lineHeight: 20 }}>
-          {"Have an account? "}
-          <TextLink inline label="Your orders" onPress={() => requireAccount("/account/orders")} />
-          {" shows every order with tracking, returns and receipts."}
-        </Text>
+        <LinkedText
+          color="muted"
+          size={{ fontSize: 13.5, lineHeight: 20 }}
+          parts={[
+            "Have an account? ",
+            { link: "Your orders", onPress: () => requireAccount("/account/orders") },
+            " shows every order with tracking, returns and receipts.",
+          ]}
+        />
       </KeyboardAwareScrollView>
     </Screen>
   );

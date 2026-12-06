@@ -10,7 +10,7 @@ import { PriceText } from "@/components/price-text";
 import { SaleBadge } from "@/components/sale-badge";
 import { Swatch } from "@/components/swatch";
 import { Text } from "@/components/text";
-import { TextLink } from "@/components/text-link";
+import { LinkedText, TextLink } from "@/components/text-link";
 import { discountPercent, NO_LONGER_AVAILABLE } from "@/domain/product";
 import type { TrailNode } from "@/domain/taxonomy";
 import type { Colour, Product } from "@/domain/types";
@@ -161,15 +161,16 @@ export function UnavailableNotice({ shelf, onOpenShelf }: UnavailableNoticeProps
       <Text font="semibold" accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20 }}>
         {NO_LONGER_AVAILABLE}
       </Text>
-      <Text variant="callout" color="muted">
-        {"This product can't be ordered any more."}
-        {shelf ? (
-          <>
-            {" Find something similar in "}
-            <TextLink inline label={shelf.label} onPress={() => onOpenShelf(shelf.slugs)} />.
-          </>
-        ) : null}
-      </Text>
+      <LinkedText
+        variant="callout"
+        color="muted"
+        parts={[
+          "This product can't be ordered any more.",
+          ...(shelf
+            ? [" Find something similar in ", { link: shelf.label, onPress: () => onOpenShelf(shelf.slugs) }, "."]
+            : []),
+        ]}
+      />
     </View>
   );
 }

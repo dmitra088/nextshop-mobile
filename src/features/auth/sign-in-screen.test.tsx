@@ -59,7 +59,10 @@ describe("SignInScreen", () => {
     expect(
       a1.getByText("Just tracking a parcel? No account needed — track your order with the order number and email.")
     ).toBeOnTheScreen();
+    expect(a1.getByRole("link", { name: "track your order" })).toBeOnTheScreen();
     expect(a1.getByText("By continuing you agree to the Terms and Privacy Policy.")).toBeOnTheScreen();
+    expect(a1.getByRole("link", { name: "Terms" })).toBeOnTheScreen();
+    expect(a1.getByRole("link", { name: "Privacy Policy" })).toBeOnTheScreen();
     expect(a1.queryByText(/RETURNING TO CHECKOUT/)).toBeNull();
 
     await press("A1", "button", "Close sign in");

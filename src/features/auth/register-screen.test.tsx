@@ -46,6 +46,8 @@ describe("RegisterScreen", () => {
     expect(a4.getByText("At least 8 characters.")).toBeOnTheScreen();
     expect(a4.getByLabelText("Password")).toHaveProp("placeholder", "Choose a password");
     expect(a4.getByText("By creating an account you agree to the Terms and Privacy Policy.")).toBeOnTheScreen();
+    expect(a4.getByRole("link", { name: "Terms" })).toBeOnTheScreen();
+    expect(a4.getByRole("link", { name: "Privacy Policy" })).toBeOnTheScreen();
 
     await fillForm("Asha Rao", "asha@example.com", "short");
     await press("A4", "button", "Create account");

@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { oneDecimal } from "@/components/accessibility-labels";
 import { Text } from "@/components/text";
-import { TextLink } from "@/components/text-link";
+import { LinkedText } from "@/components/text-link";
 import { itemNumber } from "@/domain/product";
 import type { Product } from "@/domain/types";
 import { fmtCount, pluralize, stars } from "@/lib/format";
@@ -103,11 +103,14 @@ export function ReviewsPanel({ product }: { product: Product }) {
 
 export function ShippingPanel({ onOpenOrders }: { onOpenOrders: () => void }) {
   return (
-    <Text color="muted" style={PANEL_TEXT}>
-      {
-        "Free standard delivery on every order, usually within 5–7 days. Changed your mind? Returns are free within 30 days — start one from "
-      }
-      <TextLink inline label="Your orders" onPress={onOpenOrders} />.
-    </Text>
+    <LinkedText
+      color="muted"
+      size={PANEL_TEXT}
+      parts={[
+        "Free standard delivery on every order, usually within 5–7 days. Changed your mind? Returns are free within 30 days — start one from ",
+        { link: "Your orders", onPress: onOpenOrders },
+        ".",
+      ]}
+    />
   );
 }
