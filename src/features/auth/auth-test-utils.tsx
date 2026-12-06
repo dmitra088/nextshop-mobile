@@ -1,5 +1,4 @@
 import { fireEvent, screen, within } from "expo-router/testing-library";
-import { TextInput } from "react-native";
 
 import { renderApp, settle } from "@/test/router";
 
@@ -21,15 +20,3 @@ export async function press(code: SheetCode, role: "button" | "link", name: stri
   await fireEvent.press(sheet(code).getByRole(role, { name }));
   await settle();
 }
-
-function propOf(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
-}
-
-function focusedInputLabels() {
-  const focus: unknown = propOf(Reflect.get(TextInput, "prototype"), "focus");
-  if (!jest.isMockFunction(focus)) throw new Error("TextInput.focus is not a Jest mock");
-  return focus.mock.contexts.map((input: unknown) => propOf(propOf(input, "props"), "accessibilityLabel"));
-}
-
-export const lastFocusedInput = () => focusedInputLabels().at(-1);

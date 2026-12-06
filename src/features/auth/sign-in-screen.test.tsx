@@ -9,9 +9,10 @@ import { AppError } from "@/data/errors";
 import { DEMO_ADDRESS } from "@/data/mock/orders";
 import { useCheckout } from "@/store/checkout";
 import { useSession } from "@/store/session";
+import { expectFocusRequested, lastFocusedInput } from "@/test/focus";
 import { goBack, PRIYA, PRIYA_PASSWORD, resetApp, routeTree, settle } from "@/test/router";
 
-import { lastFocusedInput, openSignIn, press, sheet, typeInto } from "./auth-test-utils";
+import { openSignIn, press, sheet, typeInto } from "./auth-test-utils";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "opened" })) }));
 
@@ -162,13 +163,15 @@ describe("SignInScreen", () => {
 
     expect(sheet("A1").getByText("Enter an email like name@example.com.")).toBeOnTheScreen();
     expect(sheet("A1").getByText("Enter your password.")).toBeOnTheScreen();
-    expect(lastFocusedInput()).toBe("Email");
+    expectFocusRequested(sheet("A1").getByLabelText("Email"));
+    expect(sheet("A1").getByLabelText("Password")).not.toHaveProp("autoFocus", true);
     expect(signIn).not.toHaveBeenCalled();
   });
 
   it("keeps the email, clears and focuses the password after a wrong password", async () => {
     await openSignIn();
     await enterCredentials("priya@example.com", "wrong");
+    await fireEvent(sheet("A1").getByLabelText("Password"), "focus");
 
     await press("A1", "button", "Sign in");
 
@@ -176,7 +179,8 @@ describe("SignInScreen", () => {
     expect(a1.getByLabelText("Email")).toHaveDisplayValue("priya@example.com");
     expect(a1.getByLabelText("Password")).toHaveDisplayValue("");
     expect(a1.getByRole("alert", { name: "That email and password don't match." })).toBeOnTheScreen();
-    expect(lastFocusedInput()).toBe("Password");
+    expect(a1.getByLabelText("Password")).toBeEnabled();
+    expectFocusRequested(a1.getByLabelText("Password"));
     expect(a1.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(useSession.getState().status).toBe("signedOut");
   });
@@ -219,6 +223,7 @@ describe("SignInScreen", () => {
     await fireEvent(sheet("A1").getByLabelText("Email"), "submitEditing");
     expect(lastFocusedInput()).toBe("Password");
 
+    expect(sheet("A1").getByLabelText("Password")).toHaveProp("submitBehavior", "submit");
     await fireEvent(sheet("A1").getByLabelText("Password"), "submitEditing");
     await settle();
 

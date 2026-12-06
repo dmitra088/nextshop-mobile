@@ -1,14 +1,8 @@
-import { useEffect, useState, type RefObject } from "react";
-import type { TextInputInstance } from "react-native";
+import { useState } from "react";
 
-type InputRef = RefObject<TextInputInstance | null>;
-
-export function useFocusRequest() {
-  const [request, setRequest] = useState<{ input: InputRef }>();
-
-  useEffect(() => {
-    request?.input.current?.focus();
-  }, [request]);
-
-  return (input: InputRef) => setRequest({ input });
+export function useFocusRequest<Field extends string>() {
+  const [request, setRequest] = useState<{ field: Field; id: number }>();
+  const focusRequest = (field: Field) => (request?.field === field ? request.id : undefined);
+  const requestFocus = (field: Field) => setRequest((current) => ({ field, id: (current?.id ?? 0) + 1 }));
+  return [focusRequest, requestFocus] as const;
 }

@@ -1,11 +1,12 @@
-import { screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import { api } from "@/data/api";
 import { appleSignInAvailable } from "@/data/auth/native";
 import { AppError } from "@/data/errors";
+import { expectFocusRequested } from "@/test/focus";
 import { resetApp } from "@/test/router";
 
-import { lastFocusedInput, openSignIn, press, sheet, typeInto } from "./auth-test-utils";
+import { openSignIn, press, sheet, typeInto } from "./auth-test-utils";
 
 jest.mock("@/data/auth/native", () => ({
   ...jest.requireActual<typeof import("@/data/auth/native")>("@/data/auth/native"),
@@ -67,12 +68,40 @@ describe("ForgotPasswordScreen", () => {
   it("asks for a valid email before sending", async () => {
     const requestReset = jest.spyOn(api, "requestPasswordReset");
     await openReset();
+    expect(sheet("A5").getByLabelText("Email")).toHaveProp("submitBehavior", "submit");
 
     await press("A5", "button", "Send reset link");
 
     expect(sheet("A5").getByText("Enter an email like name@example.com.")).toBeOnTheScreen();
-    expect(lastFocusedInput()).toBe("Email");
+    expectFocusRequested(sheet("A5").getByLabelText("Email"));
     expect(requestReset).not.toHaveBeenCalled();
+  });
+
+  it("focuses the email again once it is editable after the server rejects it", async () => {
+    let rejectReset: (error: AppError) => void = () => undefined;
+    jest.spyOn(api, "requestPasswordReset").mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectReset = reject;
+      })
+    );
+    await openReset("priya@example.com");
+    await fireEvent(sheet("A5").getByLabelText("Email"), "focus");
+
+    let sending: Promise<void> = Promise.resolve();
+    await act(async () => {
+      sending = fireEvent.press(sheet("A5").getByRole("button", { name: "Send reset link" }));
+    });
+    expect(sheet("A5").getByLabelText("Email")).toBeDisabled();
+
+    await act(async () => {
+      rejectReset(new AppError("validation", { message: "Enter an email like name@example.com." }));
+      await sending;
+    });
+
+    const email = sheet("A5").getByLabelText("Email");
+    expect(sheet("A5").getByText("Enter an email like name@example.com.")).toBeOnTheScreen();
+    expect(email).toBeEnabled();
+    expectFocusRequested(email);
   });
 
   it("goes back to sign in", async () => {

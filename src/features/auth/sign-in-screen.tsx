@@ -50,9 +50,8 @@ export function SignInScreen() {
   const signInWithGoogle = useSession((state) => state.signInWithGoogle);
   const signInWithApple = useSession((state) => state.signInWithApple);
   const providers = useSocialAvailability();
-  const requestFocus = useFocusRequest();
+  const [focusRequest, requestFocus] = useFocusRequest<"email" | "password">();
   const leaveSignal = useLeaveSignal();
-  const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,12 +73,12 @@ export function SignInScreen() {
     if (appError.kind === "cancelled") return;
     if (method === "email" && appError.kind === "validation") {
       setFieldErrors({ email: appError.message });
-      requestFocus(emailRef);
+      requestFocus("email");
       return;
     }
     if (method === "email" && appError.kind === "invalid_credentials") {
       setPassword("");
-      requestFocus(passwordRef);
+      requestFocus("password");
     }
     setFailure({ method, message: appError.message });
   }
@@ -104,7 +103,7 @@ export function SignInScreen() {
     setFieldErrors(errors);
     if (errors.email || errors.password) {
       setFailure(undefined);
-      requestFocus(errors.email ? emailRef : passwordRef);
+      requestFocus(errors.email ? "email" : "password");
       return;
     }
     begin("email");
@@ -150,13 +149,13 @@ export function SignInScreen() {
       />
       <View style={{ gap: theme.space[3] }}>
         <TextField
-          ref={emailRef}
           label="Email"
           placeholder="you@example.com"
           value={email}
           onChangeText={changeEmail}
           error={fieldErrors.email}
           readOnly={busy}
+          focusRequest={focusRequest("email")}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -178,11 +177,13 @@ export function SignInScreen() {
           onChangeText={changePassword}
           error={fieldErrors.password}
           readOnly={busy}
+          focusRequest={focusRequest("password")}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="done"
+          submitBehavior="submit"
           onSubmitEditing={submit}
         />
         {failure?.method === "email" ? (

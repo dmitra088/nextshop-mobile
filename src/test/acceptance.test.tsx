@@ -4,10 +4,10 @@ import { DeviceEventEmitter, Platform } from "react-native";
 import { api } from "@/data/api";
 import { appleSignInAvailable } from "@/data/auth/native";
 import type { CartLine } from "@/domain/types";
-import { lastFocusedInput } from "@/features/auth/auth-test-utils";
 import { useCart } from "@/store/cart";
 import { useSaved } from "@/store/saved";
 import { palette } from "@/theme/tokens";
+import { expectFocusRequested } from "@/test/focus";
 import {
   goBack,
   navigate,
@@ -242,7 +242,8 @@ describe("spec §11 acceptance checklist", () => {
     expect(on("A1").getByText("That email and password don't match.")).toBeOnTheScreen();
     expect(on("A1").getByLabelText("Email")).toHaveProp("value", PRIYA.email);
     expect(on("A1").getByLabelText("Password")).toHaveProp("value", "");
-    await waitFor(() => expect(lastFocusedInput()).toBe("Password"));
+    await waitFor(() => expectFocusRequested(on("A1").getByLabelText("Password")));
+    expect(on("A1").getByLabelText("Password")).toBeEnabled();
   });
 
   it("offers Apple sign-in only on iOS", async () => {

@@ -1,6 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
-import type { TextInputInstance } from "react-native";
+import { useState } from "react";
 
 import { Banner } from "@/components/banner";
 import { Button } from "@/components/button";
@@ -26,8 +25,7 @@ export function ForgotPasswordScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string | string[] }>();
   const requestPasswordReset = useSession((state) => state.requestPasswordReset);
-  const requestFocus = useFocusRequest();
-  const emailRef = useRef<TextInputInstance>(null);
+  const [focusRequest, requestFocus] = useFocusRequest<"email">();
   const [email, setEmail] = useState(() => firstParam(params.email)?.trim() ?? "");
   const [status, setStatus] = useState<ResetStatus>("editing");
   const [fieldError, setFieldError] = useState<string>();
@@ -40,7 +38,7 @@ export function ForgotPasswordScreen() {
     setError(undefined);
     if (!looksLikeEmail(email)) {
       setFieldError(AUTH_MESSAGES.invalidEmail);
-      requestFocus(emailRef);
+      requestFocus("email");
       return;
     }
     setFieldError(undefined);
@@ -53,7 +51,7 @@ export function ForgotPasswordScreen() {
       setStatus("editing");
       if (appError.kind === "validation") {
         setFieldError(appError.message);
-        requestFocus(emailRef);
+        requestFocus("email");
       } else {
         setError(appError.message);
       }
@@ -80,19 +78,20 @@ export function ForgotPasswordScreen() {
       ) : (
         <>
           <TextField
-            ref={emailRef}
             label="Email"
             placeholder="you@example.com"
             value={email}
             onChangeText={changeEmail}
             error={fieldError}
             readOnly={status === "sending"}
+            focusRequest={focusRequest("email")}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="email"
             textContentType="emailAddress"
             returnKeyType="send"
+            submitBehavior="submit"
             onSubmitEditing={submit}
           />
           {error ? (

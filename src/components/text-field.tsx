@@ -1,6 +1,7 @@
 import CircleAlert from "lucide-react-native/icons/circle-alert";
-import { useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import {
+  Platform,
   Pressable,
   TextInput,
   View,
@@ -19,7 +20,7 @@ import { Text } from "./text";
 
 export type TextFieldProps = Omit<
   TextInputProps,
-  "style" | "editable" | "readOnly" | "secureTextEntry" | "forwardedRef"
+  "style" | "editable" | "readOnly" | "secureTextEntry" | "autoFocus" | "forwardedRef"
 > & {
   label: string;
   labelRight?: ReactNode;
@@ -28,11 +29,13 @@ export type TextFieldProps = Omit<
   secure?: boolean;
   secureName?: string;
   readOnly?: boolean;
+  focusRequest?: number;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<TextInputInstance>;
 };
 
 const SECURE_TOGGLE_WIDTH = 64;
+const FOCUS_BY_REMOUNT = Platform.OS === "android";
 
 export function TextField({
   label,
@@ -42,6 +45,7 @@ export function TextField({
   secure = false,
   secureName = "password",
   readOnly = false,
+  focusRequest,
   style,
   ref,
   onFocus,
@@ -53,6 +57,38 @@ export function TextField({
   const { c } = theme;
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [focusMount, setFocusMount] = useState({ request: focusRequest, readOnly, taken: focusRequest, key: 0 });
+  const inputRef = useRef<TextInputInstance | null>(null);
+  const focusedRequest = useRef(focusRequest);
+
+  if (FOCUS_BY_REMOUNT && (focusRequest !== focusMount.request || readOnly !== focusMount.readOnly)) {
+    const take = !readOnly && focusRequest !== undefined && focusRequest !== focusMount.taken;
+    const remount = take && (focusMount.readOnly || !focused);
+    setFocusMount({
+      request: focusRequest,
+      readOnly,
+      taken: take ? focusRequest : focusMount.taken,
+      key: remount ? focusMount.key + 1 : focusMount.key,
+    });
+  }
+
+  useEffect(() => {
+    if (FOCUS_BY_REMOUNT || readOnly || focusRequest === undefined || focusRequest === focusedRequest.current) return;
+    focusedRequest.current = focusRequest;
+    inputRef.current?.focus();
+  }, [focusRequest, readOnly]);
+
+  const attachInput = (input: TextInputInstance | null) => {
+    inputRef.current = input;
+    const cleanup = typeof ref === "function" ? ref(input) : undefined;
+    if (ref && typeof ref !== "function") ref.current = input;
+    return () => {
+      inputRef.current = null;
+      if (typeof cleanup === "function") cleanup();
+      else if (typeof ref === "function") ref(null);
+      else if (ref) ref.current = null;
+    };
+  };
 
   const borderWidth = error || focused ? 1.5 : 1;
   const borderColor = error ? c.deal : focused ? c.ink : c.field;
@@ -78,7 +114,9 @@ export function TextField({
       </View>
       <View style={{ justifyContent: "center" }}>
         <TextInput
-          ref={ref}
+          key={focusMount.key}
+          ref={attachInput}
+          autoFocus={focusMount.key > 0 || undefined}
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: readOnly }}
