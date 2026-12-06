@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from "expo-router/testing-library";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, Platform, type AlertButton } from "react-native";
 
 import { api } from "@/data/api";
 import { AppError } from "@/data/errors";
@@ -24,6 +24,10 @@ async function saveName(name: string) {
 const spyOnAlert = () => jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
 
 const alertButtons = (alert: ReturnType<typeof spyOnAlert>): AlertButton[] => alert.mock.calls[0]?.[2] ?? [];
+
+const iosIt = Platform.OS === "ios" ? it : it.skip;
+
+const androidIt = Platform.OS === "android" ? it : it.skip;
 
 describe("Profile & security", () => {
   beforeEach(resetApp);
@@ -83,7 +87,7 @@ describe("Profile & security", () => {
     expect(EMAIL_NOTE).toBe("Contact support to change the email on your account.");
   });
 
-  it("lists Apple and Google as connected accounts", async () => {
+  iosIt("lists Apple and Google as connected accounts on iOS", async () => {
     const profile = await openProfile();
 
     expect(profile.getByText("Connected accounts")).toBeOnTheScreen();
@@ -91,7 +95,18 @@ describe("Profile & security", () => {
     expect(profile.getByLabelText("Google, Not connected")).toBeOnTheScreen();
   });
 
-  it("marks a provider the account signs in with as connected", async () => {
+  androidIt("lists only Google on Android, which has no Sign in with Apple", async () => {
+    jest.spyOn(api, "listConnectedAccounts").mockResolvedValue(["apple", "google"]);
+
+    const profile = await openProfile();
+
+    expect(profile.getByText("Connected accounts")).toBeOnTheScreen();
+    expect(profile.getByLabelText("Google, Connected")).toBeOnTheScreen();
+    expect(profile.queryByText("Apple")).toBeNull();
+    expect(profile.queryByLabelText(/^Apple,/)).toBeNull();
+  });
+
+  iosIt("marks a provider the account signs in with as connected", async () => {
     jest.spyOn(api, "listConnectedAccounts").mockResolvedValue(["credential", "google"]);
 
     const profile = await openProfile();

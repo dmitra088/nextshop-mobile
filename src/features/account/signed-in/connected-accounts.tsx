@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
@@ -7,10 +7,13 @@ import { useConnectedAccounts } from "@/data/queries/account";
 import type { AuthProvider } from "@/domain/types";
 import { useTheme } from "@/theme/use-theme";
 
-const CONNECTED_PROVIDERS = [
-  { provider: "apple", label: "Apple" },
-  { provider: "google", label: "Google" },
-] as const satisfies readonly { provider: AuthProvider; label: string }[];
+type ConnectedProvider = { provider: AuthProvider; label: string };
+
+const APPLE: ConnectedProvider = { provider: "apple", label: "Apple" };
+
+const GOOGLE: ConnectedProvider = { provider: "google", label: "Google" };
+
+const CONNECTED_PROVIDERS = Platform.OS === "ios" ? [APPLE, GOOGLE] : [GOOGLE];
 
 const connectionLabel = (connected: boolean) => (connected ? "Connected" : "Not connected");
 
