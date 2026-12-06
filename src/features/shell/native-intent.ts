@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import type { NativeIntent } from "expo-router";
+import { router, type Href, type NativeIntent } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 
 import { WEB_PAGES, webPage } from "@/data/config";
@@ -27,6 +27,8 @@ const HAS_SCHEME = /^[a-z][a-z\d+.-]*:/i;
 const PATH_BASE = "https://nextshop.invalid";
 
 const DEV_SERVER_SEGMENT = "--";
+
+export const RUNNING_APP_LINK = { withAnchor: true, __internal__popToNavigator: true };
 
 const PREFIX_ALIASES = [
   ["/c", "/browse"],
@@ -92,7 +94,7 @@ function signedInRoute(route: string, search: string) {
   return isCheckoutNext(target) ? CHECKOUT_ENTRY : target;
 }
 
-export async function redirectSystemPath({ path, initial }: SystemPathEvent): Promise<string | null> {
+async function systemRoute({ path, initial }: SystemPathEvent): Promise<string | null> {
   const stay = initial ? HOME : null;
   try {
     const location = locate(path);
@@ -107,5 +109,16 @@ export async function redirectSystemPath({ path, initial }: SystemPathEvent): Pr
     return isProtectedPath(pathname) ? `/login?next=${encodeURIComponent(route)}` : route;
   } catch {
     return stay;
+  }
+}
+
+export async function redirectSystemPath(event: SystemPathEvent): Promise<string | null> {
+  const route = await systemRoute(event);
+  if (event.initial || route === null) return route;
+  try {
+    router.navigate(route as Href, RUNNING_APP_LINK);
+    return null;
+  } catch {
+    return route;
   }
 }

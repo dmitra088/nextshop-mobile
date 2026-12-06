@@ -1,20 +1,61 @@
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 
 import { webPage } from "@/data/config";
 import { useSession } from "@/store/session";
 
-import { redirectSystemPath, rewriteWebPath, SESSION_WAIT_MS } from "./native-intent";
+import { redirectSystemPath, rewriteWebPath, RUNNING_APP_LINK, SESSION_WAIT_MS } from "./native-intent";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "opened" })) }));
 
 const priya = { id: "user-priya", name: "Priya Nair", email: "priya@example.com", firstName: "Priya" };
 
-const redirect = (path: string, initial = false) => redirectSystemPath({ path, initial });
+async function redirect(path: string, initial = false) {
+  const navigate = jest.mocked(router.navigate);
+  navigate.mockClear();
+  const route = await redirectSystemPath({ path, initial });
+  if (initial) {
+    expect(navigate).not.toHaveBeenCalled();
+    return route;
+  }
+  expect(route).toBeNull();
+  expect(navigate.mock.calls.length).toBeLessThanOrEqual(1);
+  return navigate.mock.calls[0]?.[0] ?? null;
+}
 
 describe("redirectSystemPath", () => {
   beforeEach(() => {
     useSession.setState({ status: "signedOut", user: undefined, pendingNext: undefined });
+    jest.spyOn(router, "navigate").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("opens a link that arrives while the app runs itself, as a link with the screen's anchor underneath", async () => {
+    await expect(
+      redirectSystemPath({ path: "nextshop://browse/electronics/audio", initial: false })
+    ).resolves.toBeNull();
+
+    expect(router.navigate).toHaveBeenCalledWith("/browse/electronics/audio", RUNNING_APP_LINK);
+    expect(RUNNING_APP_LINK).toEqual({ withAnchor: true, __internal__popToNavigator: true });
+  });
+
+  it("leaves a link to expo-router when it can't open it itself", async () => {
+    jest.mocked(router.navigate).mockImplementationOnce(() => {
+      throw new Error("Navigation isn't ready");
+    });
+
+    await expect(redirectSystemPath({ path: "nextshop://saved", initial: false })).resolves.toBe("/saved");
+  });
+
+  it("leaves the first link to expo-router so the app starts on it", async () => {
+    await expect(redirectSystemPath({ path: "nextshop://browse/electronics/audio", initial: true })).resolves.toBe(
+      "/browse/electronics/audio"
+    );
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it("opens app links at the same path", async () => {

@@ -5,6 +5,7 @@ import { webPage } from "@/data/config";
 import { useSession } from "@/store/session";
 import {
   goBack,
+  navigate,
   PRIYA,
   PRIYA_PASSWORD,
   renderApp,
@@ -16,6 +17,25 @@ import {
 } from "@/test/router";
 
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(async () => ({ type: "opened" })) }));
+
+type UrlListener = (event: { url: string }) => unknown;
+
+const urlListeners = new Set<UrlListener>();
+
+jest.requireMock<{ addEventListener: (type: string, listener: UrlListener) => { remove: () => void } }>(
+  "expo-linking"
+).addEventListener = (_type, listener) => {
+  urlListeners.add(listener);
+  return { remove: () => urlListeners.delete(listener) };
+};
+
+async function openLinkWhileRunning(url: string) {
+  expect(urlListeners.size).toBe(1);
+  await act(async () => {
+    await Promise.all([...urlListeners].map((listener) => listener({ url })));
+  });
+  await settle();
+}
 
 describe("deep links", () => {
   beforeEach(resetApp);
@@ -96,5 +116,58 @@ describe("deep links", () => {
     await renderApp({ initialUrl: "/checkout" });
 
     expect(screen).toHavePathname("/checkout/shipping");
+  });
+
+  it("puts Browse's first screen under a category link that arrives while the app runs", async () => {
+    const app = await renderApp();
+
+    await openLinkWhileRunning("nextshop://browse/electronics/audio");
+
+    expect(screen).toHavePathname("/browse/electronics/audio");
+    expect(visibleScreen("C2")).toBeOnTheScreen();
+    expect(routeTree(app)).toBe("(tabs){index,browse{index,[...slug]}}");
+
+    await goBack();
+
+    expect(screen).toHavePathname("/browse");
+  });
+
+  it("closes a product page for a tab link that arrives over it", async () => {
+    const app = await renderApp();
+    await navigate("/products/1");
+
+    await openLinkWhileRunning("nextshop://browse/electronics/audio");
+
+    expect(screen).toHavePathname("/browse/electronics/audio");
+    expect(routeTree(app)).toBe("(tabs){index,browse{index,[...slug]}}");
+  });
+
+  it("opens a product link that arrives while the app runs over the current tab", async () => {
+    const app = await renderApp();
+    await openLinkWhileRunning("nextshop://browse/electronics/audio");
+
+    await openLinkWhileRunning("nextshop://products/2");
+
+    expect(screen).toHavePathname("/products/2");
+    expect(routeTree(app)).toBe("(tabs){index,browse{index,[...slug]}},products/[id]");
+
+    await goBack();
+
+    expect(screen).toHavePathname("/browse/electronics/audio");
+  });
+
+  it("puts Account under an order link that arrives while signed in", async () => {
+    signInLocally();
+    const app = await renderApp();
+
+    await openLinkWhileRunning("nextshop://account/orders/0994");
+
+    expect(screen).toHavePathname("/account/orders/0994");
+    expect(visibleScreen("E3")).toBeOnTheScreen();
+    expect(routeTree(app)).toBe("(tabs){index,account{index,orders/[id]}}");
+
+    await goBack();
+
+    expect(screen).toHavePathname("/account");
   });
 });
